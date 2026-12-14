@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.wrangler/
+
+# secretos
+.env
+.env.*
+!.env.example
+.dev.vars

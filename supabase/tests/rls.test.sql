@@ -1,0 +1,152 @@
+-- Pruebas de permisos sobre los datos de seed.sql.  npm run db:test
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(40);
+
+-- Segundo entrenador, sin alumnos.
+insert into public.invitations (email, role) values ('otro@example.com', 'trainer');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000002', 'otro@example.com');
+
+create function pg_temp.login(uid text) returns void language sql as $$
+  select set_config('role', 'authenticated', true),
+         set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+$$;
+create function pg_temp.trainer() returns void language sql as $$ select pg_temp.login('00000000-0000-0000-0000-000000000001') $$;
+create function pg_temp.other()   returns void language sql as $$ select pg_temp.login('00000000-0000-0000-0000-000000000002') $$;
+create function pg_temp.ana()     returns void language sql as $$ select pg_temp.login('00000000-0000-0000-0000-0000000000a1') $$;
+create function pg_temp.bruno()   returns void language sql as $$ select pg_temp.login('00000000-0000-0000-0000-0000000000b1') $$;
+create function pg_temp.cami()    returns void language sql as $$ select pg_temp.login('00000000-0000-0000-0000-0000000000c1') $$;
+create function pg_temp.dani()    returns void language sql as $$ select pg_temp.login('00000000-0000-0000-0000-0000000000d1') $$;
+
+-- Cantidad de filas que afectó una sentencia (RLS filtra sin dar error).
+create function pg_temp.affected(q text) returns int language plpgsql as $$
+declare n int; begin execute q; get diagnostics n = row_count; return n; end $$;
+
+create function pg_temp.train(routine text) returns text language sql as $$
+  select format('insert into public.workout_sessions (routine_id) select id from public.routines where name = %L', routine)
+$$;
+
+select is(
+  (select count(*)::int from pg_tables where schemaname = 'public' and not rowsecurity), 0,
+  'todas las tablas tienen RLS');
+
+select throws_ok(
+  $$ insert into auth.users (id, email) values (gen_random_uuid(), 'intruso@example.com') $$,
+  'P0001', 'No hay una invitación para este email', 'sin invitación no hay alta');
+
+set local role anon;
+select throws_ok('select * from public.profiles', '42501', null, 'sin sesión no se lee nada');
+reset role;
+
+-- Alumno
+select pg_temp.ana();
+select is((select count(*)::int from public.students), 1, 'el alumno solo ve su alta');
+select is((select count(*)::int from public.measurements), 2, 've sus medidas');
+select is((select count(*)::int from public.routines), 2, 've solo las rutinas asignadas');
+select throws_ok($$ update public.profiles set role = 'trainer' $$, '42501', null, 'no puede cambiarse el rol');
+select throws_ok($$ update public.students set clearance_pending = false $$, '42501', null, 'no puede tocar el visto bueno');
+select throws_ok($$ insert into public.routines (name) values ('mía') $$, '42501', null, 'no puede crear rutinas');
+select lives_ok(pg_temp.train('Calistenia inicial'), 'registra un entreno');
+select lives_ok($$
+  insert into public.set_logs (session_id, routine_exercise_id, set_number)
+  select s.id, re.id, 1 from public.workout_sessions s
+  join public.routine_exercises re on re.routine_id = s.routine_id and re.position = 1
+$$, 'marca una serie');
+select is((select exercise_name || ' x' || target_reps from public.set_logs), 'Flexiones x5',
+  'la serie guarda copia del objetivo');
+select throws_ok($$
+  insert into public.set_logs (session_id, routine_exercise_id, set_number)
+  select session_id, routine_exercise_id, 4 from public.set_logs
+$$, 'P0001', 'La rutina tiene 3 series', 'no puede marcar series de más');
+
+select pg_temp.bruno();
+select is((select count(*)::int from public.measurements), 0, 'no ve medidas de otro');
+select is((select count(*)::int from public.workout_sessions), 0, 'no ve entrenos de otro');
+select throws_ok(pg_temp.train('Bajo impacto'), '42501', null, 'con lesión y sin visto bueno no entrena');
+update public.student_health set health_conditions = null;
+select throws_ok(pg_temp.train('Bajo impacto'), '42501', null, 'borrar la lesión no destraba');
+
+-- Entrenador
+select pg_temp.trainer();
+select is((select count(*)::int from public.students), 4, 'el entrenador ve a sus alumnos');
+select is((select count(*)::int from public.set_logs), 1, 've las series de sus alumnos');
+select is(pg_temp.affected('delete from public.measurements'), 0, 'no borra datos de alumnos');
+select lives_ok($$
+  insert into public.medical_clearances (student_id) values ('00000000-0000-0000-0000-0000000000b1')
+$$, 'registra el visto bueno');
+select pg_temp.bruno();
+select lives_ok(pg_temp.train('Bajo impacto'), 'con visto bueno ya entrena');
+
+-- Otro entrenador
+select pg_temp.other();
+select is((select count(*)::int from public.students), 0, 'otro entrenador no ve alumnos');
+select is((select count(*)::int from public.student_health), 0, 'ni sus fichas');
+select is((select count(*)::int from public.routines), 0, 'ni rutinas ajenas');
+
+-- Consentimientos y menores
+select pg_temp.dani();
+select throws_ok($$ insert into public.measurements (weight_kg) values (70) $$, '42501', null,
+  'sin consentimiento no se guardan medidas');
+select throws_ok($$ update public.student_health set goal = 'x' $$, 'P0001', null, 'ni datos de la ficha');
+select throws_ok(pg_temp.train('Calistenia inicial'), '42501', null, 'ni entrenos');
+
+select pg_temp.cami();
+select throws_ok($$
+  insert into public.consents (student_id, type, text_version, guardian_name)
+  values ('00000000-0000-0000-0000-0000000000c1', 'guardian', 'x', 'yo')
+$$, '42501', null, 'un menor no carga la autorización de sus padres');
+update public.consents set revoked_at = now() where type = 'health_data';
+select throws_ok($$ insert into public.measurements (weight_kg) values (50) $$, '42501', null,
+  'al revocar deja de guardarse');
+
+-- Fotos
+select pg_temp.ana();
+select lives_ok($$
+  insert into storage.objects (bucket_id, name)
+  values ('student-photos', '00000000-0000-0000-0000-0000000000a1/inicial.jpg')
+$$, 'sube una foto a su carpeta');
+select pg_temp.bruno();
+select is((select count(*)::int from storage.objects where bucket_id = 'student-photos'), 0,
+  'otro alumno no la ve');
+select pg_temp.trainer();
+select is((select count(*)::int from storage.objects where bucket_id = 'student-photos'), 1,
+  'su entrenador sí, con consentimiento');
+select pg_temp.ana();
+update public.consents set revoked_at = now() where type = 'photos';
+select pg_temp.trainer();
+select is((select count(*)::int from storage.objects where bucket_id = 'student-photos'), 0,
+  'al revocar, el entrenador deja de verla');
+
+-- Guardar rutinas
+create function pg_temp.items() returns jsonb language sql as $$
+  select jsonb_agg(jsonb_build_object('id', re.id, 'exercise', e.name, 'sets', re.sets, 'reps', re.reps, 'seconds', re.seconds)
+                   order by re.position desc)
+  from public.routine_exercises re
+  join public.exercises e on e.id = re.exercise_id
+  join public.routines r on r.id = re.routine_id where r.name = 'Calistenia inicial'
+$$;
+create function pg_temp.save(items text) returns text language sql as $$
+  select format('select public.save_routine(id, name, null, %s) from public.routines where name = %L', items, 'Calistenia inicial')
+$$;
+
+select pg_temp.trainer();
+create temp table before_ids as select id from public.routine_exercises;
+grant select on before_ids to authenticated;
+select lives_ok(pg_temp.save('pg_temp.items()'), 'reordena una rutina');
+select is(
+  (select e.name from public.routine_exercises re join public.exercises e on e.id = re.exercise_id
+   join public.routines r on r.id = re.routine_id where r.name = 'Calistenia inicial' and re.position = 1),
+  'Plancha', 'con el orden nuevo');
+select is((select count(*)::int from public.routine_exercises where id not in (select id from before_ids)), 0,
+  'sin recrear los ejercicios');
+select lives_ok(pg_temp.save($q$ '[{"exercise":"Burpees","sets":3,"reps":5}]'::jsonb $q$), 'reemplaza por un ejercicio nuevo');
+select is((select count(*)::int from public.routine_exercises re join public.routines r on r.id = re.routine_id
+  where r.name = 'Calistenia inicial'), 1, 'y quita los que sobran');
+
+select pg_temp.ana();
+select throws_ok(
+  $$ select public.save_routine(id, 'hackeada', null, '[]') from public.routines limit 1 $$,
+  'P0001', 'La rutina no existe o no es tuya', 'un alumno no puede editar rutinas');
+
+select * from finish();
+rollback;
