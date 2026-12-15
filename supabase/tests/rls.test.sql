@@ -1,7 +1,7 @@
 -- Pruebas de permisos sobre los datos de seed.sql.  npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(40);
+select plan(42);
 
 -- Segundo entrenador, sin alumnos.
 insert into public.invitations (email, role) values ('otro@example.com', 'trainer');
@@ -147,6 +147,11 @@ select pg_temp.ana();
 select throws_ok(
   $$ select public.save_routine(id, 'hackeada', null, '[]') from public.routines limit 1 $$,
   'P0001', 'La rutina no existe o no es tuya', 'un alumno no puede editar rutinas');
+
+-- Baja de un alumno (derecho a borrar sus datos)
+reset role;
+select lives_ok($$ delete from auth.users where id = '00000000-0000-0000-0000-0000000000a1' $$, 'se puede borrar un alumno');
+select lives_ok('set constraints all immediate', 'sin referencias colgadas');
 
 select * from finish();
 rollback;

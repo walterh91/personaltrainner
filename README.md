@@ -2,7 +2,7 @@
 
 PWA (front en Cloudflare) con Supabase (Postgres, Auth, Storage). El alcance está en [CLAUDE.md](CLAUDE.md).
 
-Hecho: base de datos y permisos, login con código, consentimiento de datos de salud, pantalla "Hoy" y panel del entrenador (invitar, ver la semana, armar y asignar rutinas, autorización de padres y visto bueno médico). Faltan Mi ficha y Progreso con fotos.
+Hecho (fase 1): base de datos y permisos, login con código, consentimientos, "Hoy", "Progreso" con fotos, "Mi ficha" y panel del entrenador. Falta publicarlo. Comidas y recordatorios son la fase 2.
 
 ## Base local
 
@@ -43,5 +43,5 @@ El nombre ("Entrenamiento"), el ícono y el texto del consentimiento son proviso
 - **SMTP propio** en Supabase. El envío incluido es solo para pruebas.
 - **Configurar el proyecto en la nube** igual que `supabase/config.jsonc`: confirmación de email activada y las plantillas de `supabase/templates/`.
 - **Alta del entrenador y rutinas iniciales en la nube.** `seed.sql` es solo para local: no correrlo en producción.
-- **Borrado de fotos:** la app tiene que borrar el archivo de Storage y después la fila de `photos`. La base no lo hace sola, tampoco al borrar un alumno.
+- **Baja de un alumno:** borrar el usuario en Supabase elimina sus datos, pero no los archivos de Storage (hay que borrar su carpeta a mano) ni la fila de `invitations`.
 - **Texto de los consentimientos.** Los datos de prueba usan `borrador-1`.

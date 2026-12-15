@@ -7,6 +7,8 @@ export type Account =
       role: 'student';
       fullName: string;
       hasHealthConsent: boolean;
+      /** Menor sin autorización de los padres. */
+      needsGuardian: boolean;
       /** Por qué no puede registrar entrenos, o null si puede. */
       blockedReason: string | null;
     };
@@ -27,12 +29,13 @@ export async function loadAccount(userId: string): Promise<Account> {
   ]);
   const granted = new Set(consents.map((c) => c.type));
 
+  const needsGuardian = isMinor(student.birth_date) && !granted.has('guardian');
   let blockedReason: string | null = null;
-  if (isMinor(student.birth_date) && !granted.has('guardian')) {
+  if (needsGuardian) {
     blockedReason = 'Falta la autorización de tus padres. Hablalo con tu entrenador.';
   } else if (student.clearance_pending) {
     blockedReason = 'Antes de entrenar necesitás el visto bueno médico. Llevale el certificado a tu entrenador.';
   }
 
-  return { role: 'student', fullName, hasHealthConsent: granted.has('health_data'), blockedReason };
+  return { role: 'student', fullName, hasHealthConsent: granted.has('health_data'), needsGuardian, blockedReason };
 }

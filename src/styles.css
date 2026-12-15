@@ -137,8 +137,9 @@ label {
   margin-top: 1rem;
 }
 
-input:not([type='checkbox']),
-select {
+input:not([type='checkbox'], [type='file']),
+select,
+textarea {
   display: block;
   width: 100%;
   min-height: 3rem;
@@ -314,4 +315,71 @@ button.small {
 button.wide {
   width: 100%;
   margin-top: 0.75rem;
+}
+
+textarea {
+  font: inherit;
+  color: inherit;
+  padding: 0.6rem 0.75rem;
+  resize: vertical;
+}
+
+.fields.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.fields.even {
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.compare figure {
+  margin: 0;
+}
+
+.compare img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 0.75rem;
+}
+
+.thumb {
+  width: 3rem;
+  height: 4rem;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+
+.values {
+  text-align: right;
+}
+
+.file {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.75rem;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.file:focus-within {
+  outline: 2px solid var(--accent);
 }

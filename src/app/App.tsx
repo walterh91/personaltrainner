@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Login } from '../features/auth/Login';
 import { ConsentScreen } from '../features/profile/ConsentScreen';
 import { loadAccount, type Account } from '../features/profile/account';
-import { Today } from '../features/today/Today';
 import { TrainerHome } from '../features/trainer/TrainerHome';
 import { supabase } from '../lib/supabase';
+import { StudentArea } from './StudentArea';
 
 export function App() {
   // undefined: todavía no sabemos si hay sesión
@@ -54,7 +54,12 @@ function SignedIn({ userId }: { userId: string }) {
       {!failed && account?.role === 'trainer' && <TrainerHome userId={userId} />}
       {!failed && account?.role === 'student' &&
         (account.hasHealthConsent ? (
-          <Today blockedReason={account.blockedReason} />
+          <StudentArea
+            userId={userId}
+            blockedReason={account.blockedReason}
+            needsGuardian={account.needsGuardian}
+            onAccountChanged={reload}
+          />
         ) : (
           <ConsentScreen userId={userId} onAccepted={reload} />
         ))}

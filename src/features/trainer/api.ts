@@ -1,6 +1,7 @@
 import type { Database, Json } from '../../lib/database.types';
 import { isMinor, weekStart } from '../../lib/date';
 import { supabase } from '../../lib/supabase';
+import { loadMeasurements, loadPhotos } from '../progress/api';
 
 export type RoutineStatus = Database['public']['Enums']['routine_status'];
 
@@ -66,7 +67,7 @@ export async function cancelInvitation(id: string) {
 }
 
 export async function loadStudent(id: string) {
-  const [student, health, consents, sessions, measurements, assignments, routines] = await Promise.all([
+  const [student, health, consents, sessions, measurements, photos, assignments, routines] = await Promise.all([
     supabase
       .from('students')
       .select('birth_date, clearance_pending, profiles!students_profile_id_fkey(full_name)')
@@ -88,13 +89,9 @@ export async function loadStudent(id: string) {
       .gte('performed_on', weekStart())
       .order('performed_on', { ascending: false })
       .throwOnError(),
-    supabase
-      .from('measurements')
-      .select('measured_on, weight_kg')
-      .eq('student_id', id)
-      .not('weight_kg', 'is', null)
-      .order('measured_on')
-      .throwOnError(),
+    loadMeasurements(id),
+    // sin permiso de fotos, RLS no devuelve ninguna
+    loadPhotos(id),
     supabase.from('assignments').select('id, routine_id, routines(name, status)').eq('student_id', id).throwOnError(),
     supabase.from('routines').select('id, name').eq('status', 'published').order('name').throwOnError(),
   ]);
@@ -107,7 +104,8 @@ export async function loadStudent(id: string) {
     guardian: consents.data.find((c) => c.type === 'guardian') ?? null,
     health: health.data,
     sessions: sessions.data,
-    weights: measurements.data,
+    measurements,
+    photos,
     assignments: assignments.data,
     available: routines.data.filter((r) => !assignments.data.some((a) => a.routine_id === r.id)),
   };

@@ -1,6 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { shortDate } from '../../lib/date';
 import { useLoad } from '../../lib/useLoad';
+import { MetricsComparison, PhotoComparison } from '../progress/Comparison';
 import { MOODS } from '../today/api';
 import { assign, loadStudent, recordClearance, recordGuardian, STATUS_LABEL, unassign } from './api';
 
@@ -24,9 +25,6 @@ export function StudentDetail({ id }: { id: string }) {
     }
     setBusy(false);
   }
-
-  const first = data.weights[0];
-  const last = data.weights.at(-1);
 
   return (
     <>
@@ -100,20 +98,9 @@ export function StudentDetail({ id }: { id: string }) {
       </section>
 
       <section>
-        <h2>Peso</h2>
-        {!last ? (
-          <p className="muted">Sin registros.</p>
-        ) : (
-          <p>
-            <strong>{last.weight_kg} kg</strong> <span className="muted">({shortDate(last.measured_on)})</span>
-            {first !== last && (
-              <span className="muted">
-                {' '}
-                · antes {first.weight_kg} kg ({shortDate(first.measured_on)})
-              </span>
-            )}
-          </p>
-        )}
+        <h2>Progreso</h2>
+        <MetricsComparison measurements={data.measurements} />
+        <PhotoComparison photos={data.photos} />
         {data.health?.goal && <p className="muted">Objetivo: {data.health.goal}</p>}
         {data.health?.habits && <p className="muted">Hábitos: {data.health.habits}</p>}
       </section>

@@ -1,23 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useRoute } from '../../lib/useRoute';
 import { RoutineEditor } from './RoutineEditor';
 import { RoutineList } from './RoutineList';
 import { StudentDetail } from './StudentDetail';
 import { StudentList } from './StudentList';
-
-/** Ruta en el hash, para que el botón "atrás" del celular funcione. */
-function useRoute() {
-  const [hash, setHash] = useState(location.hash);
-  useEffect(() => {
-    const update = () => {
-      setHash(location.hash);
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener('hashchange', update);
-    return () => window.removeEventListener('hashchange', update);
-  }, []);
-  const [, section = 'alumnos', id] = hash.split('/');
-  return { section, id };
-}
 
 export function TrainerHome({ userId }: { userId: string }) {
   const { section, id } = useRoute();
