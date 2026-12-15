@@ -1,7 +1,7 @@
 -- Pruebas de permisos sobre los datos de seed.sql.  npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(52);
+select plan(56);
 
 -- Segundo entrenador, sin alumnos.
 insert into public.invitations (email, role) values ('otro@example.com', 'trainer');
@@ -163,6 +163,14 @@ select pg_temp.other();
 select is((select count(*)::int from public.habit_logs), 0, 'otro entrenador no');
 select pg_temp.dani();
 select throws_ok(pg_temp.check_habit(), '42501', null, 'sin consentimiento no se marca');
+
+-- Explicaciones de ejercicios
+select pg_temp.ana();
+select ok((select count(*) from public.exercises where instructions is not null) > 0, 'el alumno lee cómo se hacen sus ejercicios');
+select is(pg_temp.affected($$ update public.exercises set instructions = 'x' $$), 0, 'pero no las edita');
+select pg_temp.trainer();
+select ok(pg_temp.affected($$ update public.exercises set video_url = 'https://example.com/v' $$) > 0, 'el entrenador sí');
+select throws_ok($$ update public.exercises set video_url = 'javascript:alert(1)' $$, '23514', null, 'solo enlaces https');
 
 -- Corregir datos de un alumno
 select pg_temp.trainer();

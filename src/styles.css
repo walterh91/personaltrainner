@@ -474,3 +474,25 @@ button.danger {
 .habit small {
   flex: none;
 }
+
+.how {
+  margin-top: 0.25rem;
+}
+
+.how summary {
+  min-height: 2.75rem;
+}
+
+.how p {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.card summary {
+  justify-content: space-between;
+  gap: 1rem;
+  color: inherit;
+}
+
+.card details {
+  margin: 0;
+}

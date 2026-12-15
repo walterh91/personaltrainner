@@ -181,6 +181,20 @@ function Exercise({ item, done, disabled, onToggle, onStart }: ExerciseProps) {
         {item.perSide && <small> por pierna</small>}
       </p>
       {item.note && <p className="muted">{item.note}</p>}
+      {(item.instructions || item.videoUrl) && (
+        <details className="how">
+          <summary>¿Cómo se hace?</summary>
+          {item.instructions && <p>{item.instructions}</p>}
+          {item.videoUrl && (
+            <p>
+              <a href={item.videoUrl} target="_blank" rel="noopener noreferrer">
+                Ver video
+              </a>
+            </p>
+          )}
+          <p className="muted">Si sentís dolor, pará y avisale a tu entrenador.</p>
+        </details>
+      )}
       {item.seconds !== null && !complete && (
         <button className="wide" disabled={disabled} onClick={onStart}>
           ▶ Cronometrar {item.seconds} s

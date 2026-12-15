@@ -17,6 +17,8 @@ export type Item = {
   seconds: number | null;
   perSide: boolean;
   note: string | null;
+  instructions: string | null;
+  videoUrl: string | null;
 };
 
 export type Routine = { id: string; name: string; items: Item[] };
@@ -30,7 +32,7 @@ export const setKey = (itemId: string, setNumber: number) => `${itemId}:${setNum
 export async function loadRoutines(): Promise<Routine[]> {
   const { data } = await supabase
     .from('routines')
-    .select('id, name, routine_exercises(id, position, sets, reps, seconds, per_side, note, exercises(name))')
+    .select('id, name, routine_exercises(id, position, sets, reps, seconds, per_side, note, exercises(name, instructions, video_url))')
     .order('name')
     .order('position', { referencedTable: 'routine_exercises' })
     .throwOnError();
@@ -46,6 +48,8 @@ export async function loadRoutines(): Promise<Routine[]> {
       seconds: re.seconds,
       perSide: re.per_side,
       note: re.note,
+      instructions: re.exercises.instructions,
+      videoUrl: re.exercises.video_url,
     })),
   }));
 }

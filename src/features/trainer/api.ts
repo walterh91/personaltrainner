@@ -234,3 +234,23 @@ export async function saveRoutine(id: string, name: string, description: string,
 export async function setRoutineStatus(id: string, status: RoutineStatus) {
   await supabase.from('routines').update({ status }).eq('id', id).throwOnError();
 }
+
+// ---------- Ejercicios ----------
+
+export async function loadExercises() {
+  const { data } = await supabase
+    .from('exercises')
+    .select('id, name, instructions, video_url')
+    .order('name')
+    .throwOnError();
+  return data;
+}
+
+export async function saveExercise(id: string, name: string, instructions: string, videoUrl: string) {
+  return supabase
+    .from('exercises')
+    .update({ name: name.trim(), instructions: instructions.trim() || null, video_url: videoUrl.trim() || null })
+    .eq('id', id)
+    .select('id')
+    .single();
+}

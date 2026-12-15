@@ -77,14 +77,14 @@ isOneToOne: false
                   ]
                 },"exercises": {
                   Row: {
-                    "id": string,"instructions": string | null,"name": string,"trainer_id": string
+                    "id": string,"instructions": string | null,"name": string,"trainer_id": string,"video_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"instructions"?: string | null,"name": string,"trainer_id"?: string
+                    "id"?: string,"instructions"?: string | null,"name": string,"trainer_id"?: string,"video_url"?: string | null
                   }
                   Update: {
-                    "id"?: string,"instructions"?: string | null,"name"?: string,"trainer_id"?: string
+                    "id"?: string,"instructions"?: string | null,"name"?: string,"trainer_id"?: string,"video_url"?: string | null
                   }
                   Relationships: [
                     {
