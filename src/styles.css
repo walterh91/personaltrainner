@@ -757,3 +757,151 @@ input.code {
     transition: none !important;
   }
 }
+
+/* ---------- Datos de la sesión ---------- */
+
+.info {
+  margin-bottom: 0.75rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}
+
+.facts span {
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--card);
+  font-weight: 600;
+}
+
+.description {
+  white-space: pre-line;
+}
+
+.warmup {
+  margin: 0;
+  padding: 0 1rem;
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+.warmup .check {
+  margin: 0;
+  padding: 0.5rem 0;
+}
+
+.warmup .check:has(:checked) {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.load {
+  margin: 0.25rem 0;
+  font-weight: 600;
+}
+
+.weight {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.weight input:not([type='checkbox'], [type='file']) {
+  width: 6.5rem;
+  margin: 0;
+  font-family: var(--condensed);
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+/* ---------- Circuito ---------- */
+
+.circuit-card {
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+.circuit-card p {
+  margin: 0;
+}
+
+.player {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0.25rem;
+  padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+  background: var(--done);
+  color: var(--on-done);
+  text-align: center;
+}
+
+.player.resting {
+  background: #101c3d;
+  color: #fff;
+}
+
+.player p,
+.player h2 {
+  margin: 0;
+}
+
+.player .phase {
+  margin-top: 1rem;
+  font-weight: 600;
+}
+
+.player h2 {
+  font-family: var(--condensed);
+  font-size: 2.5rem;
+  line-height: 1.05;
+}
+
+.player > strong {
+  font-family: var(--condensed);
+  font-size: min(40vw, 11rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  width: min(24rem, 100%);
+  margin-top: 1.5rem;
+}
+
+.player-actions button {
+  min-height: 3.5rem;
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
+}
+
+.player-actions button.main {
+  grid-column: 1 / -1;
+  min-height: 4rem;
+  background: var(--on-done);
+  border-color: var(--on-done);
+  color: #fff;
+}
+
+.player.resting .player-actions button.main {
+  background: var(--done);
+  border-color: var(--done);
+  color: var(--on-done);
+}

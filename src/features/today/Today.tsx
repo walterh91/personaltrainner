@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { appToday, appTodayLabel } from '../../lib/date';
-import { loadRoutines, MOODS, setKey, type Item, type Routine } from './api';
+import { CircuitPlayer } from './CircuitPlayer';
+import { loadLastWeights, loadRoutines, MOODS, setKey, type Item, type Routine } from './api';
 import { useTimer } from './useTimer';
 import { useWorkout } from './useWorkout';
 
@@ -67,8 +68,22 @@ export function Today({ blockedReason }: { blockedReason: string | null }) {
 }
 
 function Workout({ routine, date, blocked }: { routine: Routine; date: string; blocked: boolean }) {
-  const { workout, error, toggleSet, setMood } = useWorkout(routine.id, date);
-  const [rest, setRest] = useState(() => Number(localStorage.getItem(REST_KEY) ?? 60));
+  const { workout, error, toggleSet, setWeight, setMood } = useWorkout(routine.id, date);
+  // manda el descanso de la rutina; si no tiene, el último que eligió el alumno
+  const [rest, setRest] = useState(() => routine.restSeconds ?? Number(localStorage.getItem(REST_KEY) ?? 60));
+  const restOptions = [...new Set([...REST_OPTIONS, rest])].sort((a, b) => (a || 999) - (b || 999));
+  const [lastWeights, setLastWeights] = useState<Record<string, number>>();
+  const [typed, setTyped] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    // si falla, no hay sugerencia y se puede anotar igual
+    loadLastWeights().then(setLastWeights, () => setLastWeights({}));
+  }, []);
+
+  /** Lo escrito; si no, lo anotado hoy; si no, lo de la última vez. */
+  const weightText = (item: Item) =>
+    typed[item.id] ?? String(workout?.weights[item.id] ?? lastWeights?.[item.name] ?? '');
+  const weightOf = (item: Item) => (usesWeight(item) && weightText(item) !== '' ? Number(weightText(item)) : null);
 
   const isDone = (itemId: string, n: number) => workout?.done.has(setKey(itemId, n)) ?? false;
   const total = routine.items.reduce((sum, i) => sum + i.sets, 0);
@@ -81,8 +96,8 @@ function Workout({ routine, date, blocked }: { routine: Routine; date: string; b
   /** Marca o desmarca, y al marcar arranca el descanso si quedan series. */
   function mark(item: Item, n: number) {
     const marking = !isDone(item.id, n);
-    toggleSet(item.id, n);
-    if (!marking) return;
+    toggleSet(item.id, n, weightOf(item));
+    if (!marking || routine.circuit) return;
     if (rest > 0 && (workout?.done.size ?? 0) + 1 < total) clock.start('rest', rest, item.id, 'Descanso');
     else clock.stop();
   }
@@ -113,29 +128,43 @@ function Workout({ routine, date, blocked }: { routine: Routine; date: string; b
         <p>
           <span>{count === total && total > 0 ? '¡Rutina completa!' : 'Tu avance'}</span>
           <span>
-            {count} de {total} series
+            {count} de {total} {routine.circuit ? 'estaciones' : 'series'}
           </span>
         </p>
         <div className="bar" aria-hidden="true">
           <span style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
         </div>
       </div>
-      <label className="rest">
-        Descanso entre series
-        <select value={rest} onChange={(e) => chooseRest(Number(e.target.value))}>
-          {REST_OPTIONS.map((s) => (
-            <option key={s} value={s}>
-              {s ? `${s} s` : 'Sin descanso'}
-            </option>
-          ))}
-        </select>
-      </label>
+      <RoutineInfo routine={routine} />
+      {routine.circuit ? (
+        <CircuitPlayer
+          routine={routine}
+          isDone={isDone}
+          disabled={blocked || !workout}
+          onDone={(item, round) => !isDone(item.id, round) && mark(item, round)}
+        />
+      ) : (
+        <label className="rest">
+          Descanso entre series
+          <select value={rest} onChange={(e) => chooseRest(Number(e.target.value))}>
+            {restOptions.map((s) => (
+              <option key={s} value={s}>
+                {s ? `${s} s` : 'Sin descanso'}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <ul className="exercises">
         {routine.items.map((item) => (
           <Exercise
             key={item.id}
             item={item}
+            circuit={routine.circuit}
             done={workout?.done}
+            weight={weightText(item)}
+            onWeight={(value) => setTyped({ ...typed, [item.id]: value })}
+            onWeightSave={() => setWeight(item.id, weightOf(item))}
             disabled={blocked || !workout}
             onToggle={(n) => mark(item, n)}
             onStart={() => clock.start('prep', PREP_SECONDS, item.id, `Preparate: ${item.name}`)}
@@ -179,7 +208,42 @@ function Workout({ routine, date, blocked }: { routine: Routine; date: string; b
   );
 }
 
+const usesWeight = (item: Item) => /kg/i.test(item.load ?? '');
+
+/** Datos de la sesión y entrada en calor. La lista se tilda para ir guiándose; no se guarda. */
+function RoutineInfo({ routine }: { routine: Routine }) {
+  const { description, duration, intensity, warmup } = routine;
+  if (!description && !duration && !intensity && warmup.length === 0) return null;
+
+  return (
+    <div className="info">
+      {(duration || intensity) && (
+        <p className="facts">
+          {duration && <span>Duración: {duration}</span>}
+          {intensity && <span>Intensidad: {intensity}/10</span>}
+        </p>
+      )}
+      {description && <p className="description">{description}</p>}
+      {warmup.length > 0 && (
+        <details className="warmup">
+          <summary>Calentamiento</summary>
+          {warmup.map((line, i) => (
+            <label key={i} className="check">
+              <input type="checkbox" />
+              {line}
+            </label>
+          ))}
+        </details>
+      )}
+    </div>
+  );
+}
+
 type ExerciseProps = {
+  circuit: boolean;
+  weight: string;
+  onWeight: (value: string) => void;
+  onWeightSave: () => void;
   item: Item;
   done: Set<string> | undefined;
   disabled: boolean;
@@ -187,7 +251,7 @@ type ExerciseProps = {
   onStart: () => void;
 };
 
-function Exercise({ item, done, disabled, onToggle, onStart }: ExerciseProps) {
+function Exercise({ item, circuit, done, disabled, onToggle, onStart, weight, onWeight, onWeightSave }: ExerciseProps) {
   const sets = Array.from({ length: item.sets }, (_, i) => i + 1);
   const complete = sets.every((n) => done?.has(setKey(item.id, n)));
 
@@ -195,10 +259,27 @@ function Exercise({ item, done, disabled, onToggle, onStart }: ExerciseProps) {
     <li className={complete ? 'exercise complete' : 'exercise'}>
       <h2>{item.name}</h2>
       <p className="target">
-        {item.sets} x {item.reps ?? `${item.seconds} s`}
-        {item.perSide && <small> por pierna</small>}
+        {circuit ? (item.reps ?? `${item.seconds} s`) : `${item.sets} x ${item.reps ?? `${item.seconds} s`}`}
+        {item.perSide && <small> por lado</small>}
       </p>
       {item.note && <p className="muted">{item.note}</p>}
+      {item.load && <p className="load">Carga sugerida: {item.load}</p>}
+      {usesWeight(item) && (
+        <label className="weight">
+          Peso que usaste (kg)
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={500}
+            step={0.5}
+            disabled={disabled}
+            value={weight}
+            onChange={(e) => onWeight(e.target.value)}
+            onBlur={onWeightSave}
+          />
+        </label>
+      )}
       {(item.instructions || item.videoUrl) && (
         <details className="how">
           <summary>¿Cómo se hace?</summary>
@@ -213,7 +294,7 @@ function Exercise({ item, done, disabled, onToggle, onStart }: ExerciseProps) {
           <p className="muted">Si sentís dolor, pará y avisale a tu entrenador.</p>
         </details>
       )}
-      {item.seconds !== null && !complete && (
+      {!circuit && item.seconds !== null && !complete && (
         <button className="wide" disabled={disabled} onClick={onStart}>
           ▶ Cronometrar {item.seconds} s
         </button>
@@ -225,7 +306,7 @@ function Exercise({ item, done, disabled, onToggle, onStart }: ExerciseProps) {
             <button
               key={n}
               aria-pressed={marked}
-              aria-label={`${item.name}, serie ${n}`}
+              aria-label={`${item.name}, ${circuit ? 'vuelta' : 'serie'} ${n}`}
               disabled={disabled}
               onClick={() => onToggle(n)}
             >

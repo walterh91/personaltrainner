@@ -6,6 +6,7 @@ export type Timer = {
   itemId: string;
   label: string;
   endsAt: number;
+  pausedAt?: number;
 };
 
 let audio: AudioContext | undefined;
@@ -37,7 +38,7 @@ export function useTimer(onDone: (timer: Timer) => void) {
   const done = useRef(onDone);
   done.current = onDone;
 
-  const active = timer !== null;
+  const active = timer !== null && timer.pausedAt === undefined;
 
   useEffect(() => {
     if (!active) return;
@@ -51,7 +52,7 @@ export function useTimer(onDone: (timer: Timer) => void) {
   }, [active]);
 
   useEffect(() => {
-    if (!timer || now < timer.endsAt) return;
+    if (!timer || timer.pausedAt !== undefined || now < timer.endsAt) return;
     setTimer(null);
     alertUser(timer.kind === 'prep' ? 1 : 3);
     done.current(timer);
@@ -66,9 +67,15 @@ export function useTimer(onDone: (timer: Timer) => void) {
 
   return {
     timer,
-    remaining: timer ? Math.max(0, Math.ceil((timer.endsAt - now) / 1000)) : 0,
+    remaining: timer ? Math.max(0, Math.ceil((timer.endsAt - (timer.pausedAt ?? now)) / 1000)) : 0,
     start,
     extend: (seconds: number) => setTimer((t) => t && { ...t, endsAt: t.endsAt + seconds * 1000 }),
+    pause: () => setTimer((t) => t && { ...t, pausedAt: Date.now() }),
+    resume: () => {
+      const at = Date.now();
+      setNow(at);
+      setTimer((t) => t && { ...t, endsAt: t.endsAt + at - (t.pausedAt ?? at), pausedAt: undefined });
+    },
     stop: () => setTimer(null),
   };
 }

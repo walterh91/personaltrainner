@@ -14,6 +14,15 @@ import {
   updateStudent,
 } from './api';
 
+/** El mayor peso usado en cada ejercicio de un entreno. */
+function maxWeights(logs: { exercise_name: string; weight_kg: number | null }[]) {
+  const max = new Map<string, number>();
+  for (const { exercise_name: name, weight_kg: weight } of logs) {
+    if (weight !== null) max.set(name, Math.max(weight, max.get(name) ?? 0));
+  }
+  return [...max];
+}
+
 export function StudentDetail({ id }: { id: string }) {
   const load = useCallback(() => loadStudent(id), [id]);
   const { data, failed, reload } = useLoad(load);
@@ -100,6 +109,12 @@ export function StudentDetail({ id }: { id: string }) {
                   Series: {s.set_logs.length}
                   {s.mood && ` · ${MOODS.find((m) => m.value === s.mood)!.label}`}
                 </span>
+                {maxWeights(s.set_logs).map(([name, weight]) => (
+                  <span key={name} className="inline">
+                    <span>{name}</span>
+                    <strong>{weight} kg</strong>
+                  </span>
+                ))}
               </li>
             ))}
           </ul>

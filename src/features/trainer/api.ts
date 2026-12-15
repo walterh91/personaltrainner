@@ -87,7 +87,7 @@ export async function loadStudent(id: string) {
     supabase.from('consents').select('type, guardian_name').eq('student_id', id).is('revoked_at', null).throwOnError(),
     supabase
       .from('workout_sessions')
-      .select('id, performed_on, routine_name, mood, set_logs(id)')
+      .select('id, performed_on, routine_name, mood, set_logs(exercise_name, weight_kg)')
       .eq('student_id', id)
       .gte('performed_on', weekStart())
       .order('performed_on', { ascending: false })
@@ -162,7 +162,7 @@ export async function recordClearance(studentId: string, note: string) {
 export async function loadRoutineList() {
   const { data } = await supabase
     .from('routines')
-    .select('id, name, status, routine_exercises(id)')
+    .select('id, name, status, circuit, routine_exercises(id)')
     .order('name')
     .throwOnError();
   return data;
@@ -183,13 +183,26 @@ export type DraftItem = {
   amount: string;
   perSide: boolean;
   note: string;
+  load: string;
+};
+
+export type RoutineDraft = {
+  name: string;
+  description: string;
+  duration: string;
+  intensity: string;
+  rest: string;
+  warmup: string;
+  circuit: boolean;
+  rounds: string;
+  switchSeconds: string;
 };
 
 export async function loadRoutine(id: string) {
   const [routine, exercises] = await Promise.all([
     supabase
       .from('routines')
-      .select('name, description, status, routine_exercises(id, sets, reps, seconds, per_side, note, exercises(name))')
+      .select('name, description, duration, intensity, rest_seconds, warmup, circuit, switch_seconds, status, routine_exercises(id, sets, reps, seconds, per_side, note, load, exercises(name))')
       .eq('id', id)
       .order('position', { referencedTable: 'routine_exercises' })
       .single()
@@ -198,8 +211,17 @@ export async function loadRoutine(id: string) {
   ]);
 
   return {
-    name: routine.data.name,
-    description: routine.data.description ?? '',
+    fields: {
+      name: routine.data.name,
+      description: routine.data.description ?? '',
+      duration: routine.data.duration ?? '',
+      intensity: String(routine.data.intensity ?? ''),
+      rest: String(routine.data.rest_seconds ?? ''),
+      warmup: routine.data.warmup ?? '',
+      circuit: routine.data.circuit,
+      rounds: String(routine.data.routine_exercises[0]?.sets ?? 3),
+      switchSeconds: String(routine.data.switch_seconds ?? ''),
+    } satisfies RoutineDraft,
     status: routine.data.status,
     exerciseNames: exercises.data.map((e) => e.name),
     items: routine.data.routine_exercises.map(
@@ -212,23 +234,36 @@ export async function loadRoutine(id: string) {
         amount: String(re.seconds ?? re.reps),
         perSide: re.per_side,
         note: re.note ?? '',
+        load: re.load ?? '',
       }),
     ),
   };
 }
 
-export async function saveRoutine(id: string, name: string, description: string, items: DraftItem[]) {
+export async function saveRoutine(id: string, fields: RoutineDraft, items: DraftItem[]) {
   const payload: Json = items.map((item) => ({
     id: item.id,
     exercise: item.exercise,
-    sets: Number(item.sets),
+    sets: Number(fields.circuit ? fields.rounds : item.sets),
     reps: item.unit === 'reps' ? Number(item.amount) : null,
     seconds: item.unit === 'seconds' ? Number(item.amount) : null,
     per_side: item.perSide,
     note: item.note,
+    load: item.load,
   }));
   await supabase
-    .rpc('save_routine', { p_routine_id: id, p_name: name, p_description: description, p_items: payload })
+    .rpc('save_routine', {
+      p_routine_id: id,
+      p_name: fields.name,
+      p_description: fields.description,
+      p_items: payload,
+      p_duration: fields.duration,
+      p_intensity: fields.intensity === '' ? undefined : Number(fields.intensity),
+      p_rest_seconds: fields.rest === '' ? undefined : Number(fields.rest),
+      p_warmup: fields.warmup,
+      p_circuit: fields.circuit,
+      p_switch_seconds: fields.switchSeconds === '' ? undefined : Number(fields.switchSeconds),
+    })
     .throwOnError();
 }
 

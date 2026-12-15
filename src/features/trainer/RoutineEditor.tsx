@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useLoad } from '../../lib/useLoad';
-import { loadRoutine, saveRoutine, setRoutineStatus, STATUS_LABEL, type DraftItem, type RoutineStatus } from './api';
+import { loadRoutine, saveRoutine, setRoutineStatus, STATUS_LABEL, type DraftItem, type RoutineDraft, type RoutineStatus } from './api';
 
 export function RoutineEditor({ id }: { id: string }) {
   const load = useCallback(() => loadRoutine(id), [id]);
@@ -26,21 +26,21 @@ type FormProps = {
   onSaved: () => Promise<void>;
 };
 
-const emptyItem = (): DraftItem => ({
+const emptyItem = (circuit: boolean): DraftItem => ({
   // no usar crypto.randomUUID: no existe al probar por http en la red local
   key: `nuevo-${Date.now()}-${Math.random()}`,
   id: null,
   exercise: '',
   sets: '3',
-  unit: 'reps',
-  amount: '',
+  unit: circuit ? 'seconds' : 'reps',
+  amount: circuit ? '30' : '',
   perSide: false,
   note: '',
+  load: '',
 });
 
 function Form({ id, routine, saved, onSaved }: FormProps) {
-  const [name, setName] = useState(routine.name);
-  const [description, setDescription] = useState(routine.description);
+  const [fields, setFields] = useState<RoutineDraft>(routine.fields);
   const [items, setItems] = useState(routine.items);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -59,6 +59,14 @@ function Form({ id, routine, saved, onSaved }: FormProps) {
   }
   const change = (index: number, patch: Partial<DraftItem>) =>
     edit(items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+
+  const field = (key: Exclude<keyof RoutineDraft, 'circuit'>) => ({
+    value: fields[key],
+    onChange: (e: { target: { value: string } }) => {
+      setFields({ ...fields, [key]: e.target.value });
+      setDirty(true);
+    },
+  });
 
   function move(index: number, step: -1 | 1) {
     const next = [...items];
@@ -80,7 +88,7 @@ function Form({ id, routine, saved, onSaved }: FormProps) {
 
   function save(event: FormEvent) {
     event.preventDefault();
-    void run(() => saveRoutine(id, name, description, items));
+    void run(() => saveRoutine(id, fields, items));
   }
 
   const changeStatus = (status: RoutineStatus) => run(() => setRoutineStatus(id, status));
@@ -90,7 +98,7 @@ function Form({ id, routine, saved, onSaved }: FormProps) {
       <a href="#/rutinas" onClick={(e) => dirty && !confirm('¿Salir sin guardar los cambios?') && e.preventDefault()}>
         ← Rutinas
       </a>
-      <h1>{routine.name}</h1>
+      <h1>{routine.fields.name}</h1>
       <p className="muted">
         {STATUS_LABEL[routine.status]}
         {routine.status === 'published' && ' · los cambios que guardes los ven los alumnos'}
@@ -99,26 +107,52 @@ function Form({ id, routine, saved, onSaved }: FormProps) {
       <form onSubmit={save}>
         <label>
           Nombre
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setDirty(true);
-            }}
-          />
+          <input type="text" required {...field('name')} />
         </label>
         <label>
-          Descripción (opcional)
+          Objetivo y reglas (opcional)
+          <textarea rows={3} {...field('description')} />
+        </label>
+        <div className="fields even">
+          <label>
+            Duración
+            <input type="text" maxLength={30} placeholder="30 min" {...field('duration')} />
+          </label>
+          <label>
+            Intensidad 1-10
+            <input type="number" min={1} max={10} {...field('intensity')} />
+          </label>
+          <label>
+            {fields.circuit ? 'Entre vueltas (s)' : 'Descanso (s)'}
+            <input type="number" min={0} max={600} step={5} {...field('rest')} />
+          </label>
+        </div>
+        <label className="check">
           <input
-            type="text"
-            value={description}
+            type="checkbox"
+            checked={fields.circuit}
             onChange={(e) => {
-              setDescription(e.target.value);
+              setFields({ ...fields, circuit: e.target.checked });
               setDirty(true);
             }}
           />
+          Es un circuito (un ejercicio atrás de otro, en vueltas)
+        </label>
+        {fields.circuit && (
+          <div className="fields even">
+            <label>
+              Vueltas
+              <input type="number" required min={1} max={20} {...field('rounds')} />
+            </label>
+            <label>
+              Cambio de ejercicio (s)
+              <input type="number" min={0} max={120} step={5} {...field('switchSeconds')} />
+            </label>
+          </div>
+        )}
+        <label>
+          Calentamiento (uno por línea)
+          <textarea rows={5} {...field('warmup')} />
         </label>
 
         <datalist id="exercise-names">
@@ -141,17 +175,19 @@ function Form({ id, routine, saved, onSaved }: FormProps) {
                 />
               </label>
               <div className="fields">
-                <label>
-                  Series
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    max={20}
-                    value={item.sets}
-                    onChange={(e) => change(i, { sets: e.target.value })}
-                  />
-                </label>
+                {!fields.circuit && (
+                  <label>
+                    Series
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={20}
+                      value={item.sets}
+                      onChange={(e) => change(i, { sets: e.target.value })}
+                    />
+                  </label>
+                )}
                 <label>
                   Cantidad
                   <input
@@ -177,7 +213,17 @@ function Form({ id, routine, saved, onSaved }: FormProps) {
                   checked={item.perSide}
                   onChange={(e) => change(i, { perSide: e.target.checked })}
                 />
-                Por pierna
+                Por lado
+              </label>
+              <label>
+                Carga sugerida (opcional)
+                <input
+                  type="text"
+                  maxLength={40}
+                  placeholder="5 kg, banda, sin peso…"
+                  value={item.load}
+                  onChange={(e) => change(i, { load: e.target.value })}
+                />
               </label>
               <label>
                 Nota (opcional)
@@ -206,7 +252,7 @@ function Form({ id, routine, saved, onSaved }: FormProps) {
           ))}
         </ol>
 
-        <button type="button" className="wide" onClick={() => edit([...items, emptyItem()])}>
+        <button type="button" className="wide" onClick={() => edit([...items, emptyItem(fields.circuit)])}>
           Agregar ejercicio
         </button>
         {error && (

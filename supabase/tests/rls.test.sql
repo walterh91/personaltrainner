@@ -1,7 +1,26 @@
--- Pruebas de permisos sobre los datos de seed.sql.  npm run db:test
+-- Pruebas de permisos sobre los datos de seed.sql.  npm run db:test (ver run.mjs)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(56);
+
+-- Se parte de los datos de seed aunque la base local tenga otros cargados a mano.
+-- Todo pasa dentro de la transacción: el rollback del final deja la base como estaba.
+set local storage.allow_delete_query = 'true';
+delete from storage.objects where bucket_id = 'student-photos';
+delete from public.assignments;
+delete from public.workout_sessions;
+delete from public.routine_exercises;
+delete from public.routines;
+delete from public.exercises;
+delete from public.consents;
+delete from public.medical_clearances;
+delete from public.students;
+delete from public.invitations;
+delete from auth.users;
+\ir ../seed.sql
+\ir ../contenido-inicial.sql
+\ir ../seed-asignaciones.sql
+
+select plan(61);
 
 -- Segundo entrenador, sin alumnos.
 insert into public.invitations (email, role) values ('otro@example.com', 'trainer');
@@ -142,6 +161,11 @@ select is((select count(*)::int from public.routine_exercises where id not in (s
 select lives_ok(pg_temp.save($q$ '[{"exercise":"Burpees","sets":3,"reps":5}]'::jsonb $q$), 'reemplaza por un ejercicio nuevo');
 select is((select count(*)::int from public.routine_exercises re join public.routines r on r.id = re.routine_id
   where r.name = 'Calistenia inicial'), 1, 'y quita los que sobran');
+select lives_ok($$ select public.save_routine(id, name, null, '[{"exercise":"Burpees","sets":3,"seconds":30}]',
+  p_rest_seconds => 90, p_circuit => true, p_switch_seconds => 15) from public.routines where name = 'Calistenia inicial' $$,
+  'guarda una rutina como circuito');
+select is((select circuit::text || ' ' || switch_seconds from public.routines where name = 'Calistenia inicial'),
+  'true 15', 'con su tiempo de cambio');
 
 select pg_temp.ana();
 select throws_ok(
@@ -163,6 +187,15 @@ select pg_temp.other();
 select is((select count(*)::int from public.habit_logs), 0, 'otro entrenador no');
 select pg_temp.dani();
 select throws_ok(pg_temp.check_habit(), '42501', null, 'sin consentimiento no se marca');
+
+-- Peso usado
+select pg_temp.ana();
+select ok(pg_temp.affected('update public.set_logs set weight_kg = 5') > 0, 'el alumno anota el peso usado');
+select pg_temp.trainer();
+select is(pg_temp.affected('update public.set_logs set weight_kg = 50'), 0, 'el entrenador no lo cambia');
+select pg_temp.bruno();
+select is(pg_temp.affected($$ update public.set_logs set weight_kg = 50
+  where session_id not in (select id from public.workout_sessions where student_id = auth.uid()) $$), 0, 'otro alumno tampoco');
 
 -- Explicaciones de ejercicios
 select pg_temp.ana();

@@ -33,7 +33,7 @@ export function RoutineList() {
             <a className="card" href={`#/rutinas/${routine.id}`}>
               <strong>{routine.name}</strong>
               <span className="muted">
-                {STATUS_LABEL[routine.status]} · Ejercicios: {routine.routine_exercises.length}
+                {STATUS_LABEL[routine.status]} · {routine.circuit ? 'Circuito · ' : ''}Ejercicios: {routine.routine_exercises.length}
               </span>
             </a>
           </li>

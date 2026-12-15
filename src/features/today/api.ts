@@ -19,12 +19,32 @@ export type Item = {
   note: string | null;
   instructions: string | null;
   videoUrl: string | null;
+  /** Carga sugerida por el entrenador. */
+  load: string | null;
 };
 
-export type Routine = { id: string; name: string; items: Item[] };
+export type Routine = {
+  id: string;
+  name: string;
+  description: string | null;
+  duration: string | null;
+  intensity: number | null;
+  restSeconds: number | null;
+  /** En un circuito, cada serie es una vuelta. */
+  circuit: boolean;
+  switchSeconds: number | null;
+  warmup: string[];
+  items: Item[];
+};
 
 /** Entreno de hoy de una rutina. `done` tiene claves `ejercicio:serie`. */
-export type Workout = { sessionId: string | null; mood: Mood | null; done: Set<string> };
+export type Workout = {
+  sessionId: string | null;
+  mood: Mood | null;
+  done: Set<string>;
+  /** Peso usado hoy, por ejercicio de la rutina. */
+  weights: Record<string, number>;
+};
 
 export const setKey = (itemId: string, setNumber: number) => `${itemId}:${setNumber}`;
 
@@ -32,7 +52,7 @@ export const setKey = (itemId: string, setNumber: number) => `${itemId}:${setNum
 export async function loadRoutines(): Promise<Routine[]> {
   const { data } = await supabase
     .from('routines')
-    .select('id, name, routine_exercises(id, position, sets, reps, seconds, per_side, note, exercises(name, instructions, video_url))')
+    .select('id, name, description, duration, intensity, rest_seconds, circuit, switch_seconds, warmup, routine_exercises(id, position, sets, reps, seconds, per_side, note, load, exercises(name, instructions, video_url))')
     .order('name')
     .order('position', { referencedTable: 'routine_exercises' })
     .throwOnError();
@@ -40,6 +60,13 @@ export async function loadRoutines(): Promise<Routine[]> {
   return data.map((routine) => ({
     id: routine.id,
     name: routine.name,
+    description: routine.description,
+    duration: routine.duration,
+    intensity: routine.intensity,
+    restSeconds: routine.rest_seconds,
+    circuit: routine.circuit,
+    switchSeconds: routine.switch_seconds,
+    warmup: (routine.warmup ?? '').split('\n').filter((line) => line.trim()),
     items: routine.routine_exercises.map((re) => ({
       id: re.id,
       name: re.exercises.name,
@@ -50,6 +77,7 @@ export async function loadRoutines(): Promise<Routine[]> {
       note: re.note,
       instructions: re.exercises.instructions,
       videoUrl: re.exercises.video_url,
+      load: re.load,
     })),
   }));
 }
@@ -57,7 +85,7 @@ export async function loadRoutines(): Promise<Routine[]> {
 export async function loadWorkout(routineId: string, date: string): Promise<Workout> {
   const { data } = await supabase
     .from('workout_sessions')
-    .select('id, mood, set_logs(routine_exercise_id, set_number)')
+    .select('id, mood, set_logs(routine_exercise_id, set_number, weight_kg)')
     .eq('routine_id', routineId)
     .eq('performed_on', date)
     .maybeSingle()
@@ -67,6 +95,9 @@ export async function loadWorkout(routineId: string, date: string): Promise<Work
     sessionId: data?.id ?? null,
     mood: data?.mood ?? null,
     done: new Set(data?.set_logs.map((s) => setKey(s.routine_exercise_id ?? '', s.set_number))),
+    weights: Object.fromEntries(
+      (data?.set_logs ?? []).flatMap((s) => (s.weight_kg === null ? [] : [[s.routine_exercise_id, s.weight_kg]])),
+    ),
   };
 }
 
@@ -83,10 +114,37 @@ export async function createSession(routineId: string, date: string): Promise<st
   return data.id;
 }
 
-export async function addSet(sessionId: string, itemId: string, setNumber: number) {
+/** Último peso anotado en cada ejercicio, por nombre. RLS devuelve solo los propios. */
+export async function loadLastWeights(): Promise<Record<string, number>> {
+  const { data } = await supabase
+    .from('set_logs')
+    .select('exercise_name, weight_kg')
+    .not('weight_kg', 'is', null)
+    .order('done_at', { ascending: false })
+    .limit(500)
+    .throwOnError();
+  const last: Record<string, number> = {};
+  for (const log of data) last[log.exercise_name] ??= log.weight_kg!;
+  return last;
+}
+
+export async function saveWeight(sessionId: string, itemId: string, weight: number | null) {
   await supabase
     .from('set_logs')
-    .insert({ session_id: sessionId, routine_exercise_id: itemId, set_number: setNumber } as TablesInsert<'set_logs'>)
+    .update({ weight_kg: weight })
+    .match({ session_id: sessionId, routine_exercise_id: itemId })
+    .throwOnError();
+}
+
+export async function addSet(sessionId: string, itemId: string, setNumber: number, weight: number | null) {
+  await supabase
+    .from('set_logs')
+    .insert({
+      session_id: sessionId,
+      routine_exercise_id: itemId,
+      set_number: setNumber,
+      weight_kg: weight,
+    } as TablesInsert<'set_logs'>)
     .throwOnError();
 }
 

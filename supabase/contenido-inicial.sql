@@ -1,24 +1,137 @@
 -- Rutinas y hábitos para arrancar. BORRADORES: el entrenador los revisa y edita.
 -- Se los agrega a cada entrenador que no los tenga; se puede correr más de una vez.
 
-create temp table new_items (routine text, pos int, exercise text, reps int, secs int, per_side boolean, note text);
+create temp table new_routines (
+  name text, description text, duration text, intensity int, rest_seconds int, warmup text
+);
+insert into new_routines values
+  ('Calistenia inicial', null, null, null, null, null),
+  ('Cuerpo completo', null, null, null, null, null),
+  ('Bajo impacto', null, null, null, null, null),
+  ('Vóley', null, null, null, null, null),
+  ('Core y estabilidad', null, null, null, null, null),
+  ('Piernas y glúteos', null, null, null, null, null),
+  ('Tren superior', null, null, null, null, null),
+  ('Movilidad', null, null, null, null, null),
+  ('Reconocimiento Fénix', 'Objetivo: descubrir tus cargas iniciales y ver cómo responde el cuerpo.
+Regla: terminamos sintiendo que podríamos haber hecho bastante más.
+Terminá las dos series de un ejercicio antes de pasar al siguiente.', '25 a 30 min', 5, 60, '2 min de marcha suave (puede ser en la cama elástica, sin saltar)
+10 círculos de hombros hacia adelante y 10 hacia atrás
+8 sentadillas sin peso
+8 bisagras de cadera
+10 step-touch por lado
+Movilidad suave de tobillos y cadera');
+
+-- Circuitos: cada serie es una vuelta y el descanso es la pausa entre vueltas.
+create temp table new_circuits (name text, switch_seconds int);
+insert into new_circuits values
+  ('Circuito con step', 15),
+  ('Circuito con step suave', 20),
+  ('Circuito para arrancar', 30),
+  ('Circuito cardio sin saltos', 15),
+  ('Circuito cuerpo completo', 15),
+  ('Circuito vóley', 20);
+insert into new_routines values
+  ('Circuito con step', 'Coordinación, agilidad, potencia de piernas y equilibrio. Necesitás un step firme.
+Incluye saltos: si molestan las rodillas, hacé la versión con step suave.', '12 a 15 min', 7, 90, '2 min de marcha suave
+10 círculos de hombros hacia adelante y 10 hacia atrás
+8 sentadillas sin peso
+Movilidad suave de tobillos y cadera'),
+  ('Circuito con step suave', 'Sin saltos. Andá a tu ritmo: tenés que poder hablar.', '10 a 12 min', 4, 90, '2 min de marcha suave
+10 círculos de hombros hacia adelante y 10 hacia atrás
+8 sentadillas sin peso
+Movilidad suave de tobillos y cadera'),
+  ('Circuito para arrancar', 'Todo el cuerpo, sin material. Si te sale bien, la semana que viene sumá una vuelta.', '12 min', 5, 60, '2 min de marcha suave
+10 círculos de hombros hacia adelante y 10 hacia atrás
+8 sentadillas sin peso
+Movilidad suave de tobillos y cadera'),
+  ('Circuito cardio sin saltos', 'Para moverte sin impacto. Siempre un pie en el piso.', '12 min', 5, 60, '2 min de marcha suave
+10 círculos de hombros hacia adelante y 10 hacia atrás
+8 sentadillas sin peso
+Movilidad suave de tobillos y cadera'),
+  ('Circuito cuerpo completo', 'Fuerza y resistencia. Priorizá hacerlo bien antes que rápido.', '18 min', 7, 90, '2 min de marcha suave
+10 círculos de hombros hacia adelante y 10 hacia atrás
+8 sentadillas sin peso
+Movilidad suave de tobillos y cadera'),
+  ('Circuito vóley', 'Desplazamientos, saltos y hombros.', '15 min', 6, 90, '2 min de marcha suave
+10 círculos de hombros hacia adelante y 10 hacia atrás
+8 sentadillas sin peso
+Movilidad suave de tobillos y cadera');
+
+create temp table new_items (
+  routine text, pos int, exercise text, sets int, reps int, secs int, per_side boolean, note text, load text
+);
 insert into new_items values
-  ('Core y estabilidad', 1, 'Plancha',                          null, 20, false, null),
-  ('Core y estabilidad', 2, 'Bicho muerto',                     8,    null, true,  'Espalda baja apoyada en el piso'),
-  ('Core y estabilidad', 3, 'Perro de caza',                    8,    null, true,  'Lento, sin girar la cadera'),
-  ('Core y estabilidad', 4, 'Plancha lateral',                  null, 20, false, 'Hacer de los dos lados'),
-  ('Piernas y glúteos',  1, 'Sentadillas',                      10,   null, false, null),
-  ('Piernas y glúteos',  2, 'Zancada hacia atrás',              8,    null, true,  null),
-  ('Piernas y glúteos',  3, 'Puente de glúteos',                12,   null, false, null),
-  ('Piernas y glúteos',  4, 'Elevación de talones',             15,   null, false, null),
-  ('Tren superior',      1, 'Flexiones inclinadas',             8,    null, false, 'Manos en una mesa o banco firme'),
-  ('Tren superior',      2, 'Remo con banda',                   12,   null, false, null),
-  ('Tren superior',      3, 'Press de hombros con banda',       10,   null, false, null),
-  ('Tren superior',      4, 'Plancha con toque de hombro',      10,   null, false, null),
-  ('Movilidad',          1, 'Gato y vaca',                      null, 30, false, null),
-  ('Movilidad',          2, 'Rotación de columna en el piso',   6,    null, false, 'Hacer de los dos lados'),
-  ('Movilidad',          3, 'Estiramiento de cadera',           null, 30, false, 'Hacer de los dos lados'),
-  ('Movilidad',          4, 'Círculos de hombros',              10,   null, false, null);
+  ('Calistenia inicial', 1, 'Flexiones', 3, 5, null, false, 'Con rodillas apoyadas si hace falta', null),
+  ('Calistenia inicial', 2, 'Sentadillas', 3, 10, null, false, null, null),
+  ('Calistenia inicial', 3, 'Remo invertido', 3, 6, null, false, null, null),
+  ('Calistenia inicial', 4, 'Plancha', 3, null, 20, false, null, null),
+  ('Cuerpo completo', 1, 'Sentadilla con salto suave', 3, 8, null, false, null, null),
+  ('Cuerpo completo', 2, 'Flexiones inclinadas', 3, 8, null, false, null, null),
+  ('Cuerpo completo', 3, 'Zancadas', 3, 8, null, true, null, null),
+  ('Cuerpo completo', 4, 'Plancha lateral', 3, null, 20, false, null, null),
+  ('Bajo impacto', 1, 'Sentarse y pararse de una silla', 3, 8, null, false, null, null),
+  ('Bajo impacto', 2, 'Flexiones contra la pared', 3, 8, null, false, null, null),
+  ('Bajo impacto', 3, 'Puente de glúteos', 3, 10, null, false, null, null),
+  ('Bajo impacto', 4, 'Marcha en el lugar', 3, null, 60, false, null, null),
+  ('Vóley', 1, 'Rotación externa con banda', 3, 12, null, false, null, null),
+  ('Vóley', 2, 'Salto y aterrizaje suave', 3, 5, null, false, null, null),
+  ('Vóley', 3, 'Zancada lateral', 3, 8, null, false, null, null),
+  ('Vóley', 4, 'Plancha con toque de hombro', 3, 10, null, false, null, null),
+  ('Core y estabilidad', 1, 'Plancha', 3, null, 20, false, null, null),
+  ('Core y estabilidad', 2, 'Bicho muerto', 3, 8, null, true, 'Espalda baja apoyada en el piso', null),
+  ('Core y estabilidad', 3, 'Perro de caza', 3, 8, null, true, 'Lento, sin girar la cadera', null),
+  ('Core y estabilidad', 4, 'Plancha lateral', 3, null, 20, false, 'Hacer de los dos lados', null),
+  ('Piernas y glúteos', 1, 'Sentadillas', 3, 10, null, false, null, null),
+  ('Piernas y glúteos', 2, 'Zancada hacia atrás', 3, 8, null, true, null, null),
+  ('Piernas y glúteos', 3, 'Puente de glúteos', 3, 12, null, false, null, null),
+  ('Piernas y glúteos', 4, 'Elevación de talones', 3, 15, null, false, null, null),
+  ('Tren superior', 1, 'Flexiones inclinadas', 3, 8, null, false, 'Manos en una mesa o banco firme', null),
+  ('Tren superior', 2, 'Remo con banda', 3, 12, null, false, null, null),
+  ('Tren superior', 3, 'Press de hombros con banda', 3, 10, null, false, null, null),
+  ('Tren superior', 4, 'Plancha con toque de hombro', 3, 10, null, false, null, null),
+  ('Movilidad', 1, 'Gato y vaca', 3, null, 30, false, null, null),
+  ('Movilidad', 2, 'Rotación de columna en el piso', 3, 6, null, false, 'Hacer de los dos lados', null),
+  ('Movilidad', 3, 'Estiramiento de cadera', 3, null, 30, false, 'Hacer de los dos lados', null),
+  ('Movilidad', 4, 'Círculos de hombros', 3, 10, null, false, null, null),
+  ('Reconocimiento Fénix', 1, 'Sentadilla goblet', 2, 10, null, false, null, '5 kg'),
+  ('Reconocimiento Fénix', 2, 'Peso muerto rumano', 2, 10, null, false, null, '10 kg en total'),
+  ('Reconocimiento Fénix', 3, 'Remo con mancuerna', 2, 10, null, true, null, '5 kg'),
+  ('Reconocimiento Fénix', 4, 'Press de pecho en el suelo', 2, 10, null, false, null, '2,5 kg por mano'),
+  ('Reconocimiento Fénix', 5, 'Press Pallof', 2, 10, null, true, null, 'Banda'),
+  ('Reconocimiento Fénix', 6, 'Bicho muerto', 2, 6, null, true, null, 'Sin peso'),
+  ('Circuito con step', 1, 'Toques rápidos al step', 3, null, 25, false, null, null),
+  ('Circuito con step', 2, 'Saltos abriendo y cerrando en el step', 3, null, 25, false, null, null),
+  ('Circuito con step', 3, 'Bajar del step a sentadilla', 3, null, 25, false, null, null),
+  ('Circuito con step', 4, 'Paso lateral sobre el step', 3, null, 25, false, null, null),
+  ('Circuito con step', 5, 'Zancada cruzada con step', 3, null, 25, false, null, null),
+  ('Circuito con step suave', 1, 'Subir y bajar del step', 2, null, 30, false, null, null),
+  ('Circuito con step suave', 2, 'Toques alternados al step', 2, null, 30, false, null, null),
+  ('Circuito con step suave', 3, 'Paso lateral sobre el step', 2, null, 30, false, 'Despacio, sin saltar', null),
+  ('Circuito con step suave', 4, 'Sentarse y pararse de una silla', 2, null, 30, false, null, null),
+  ('Circuito con step suave', 5, 'Flexiones contra la pared', 2, null, 30, false, null, null),
+  ('Circuito para arrancar', 1, 'Sentadillas', 2, null, 30, false, null, null),
+  ('Circuito para arrancar', 2, 'Flexiones inclinadas', 2, null, 30, false, null, null),
+  ('Circuito para arrancar', 3, 'Marcha en el lugar', 2, null, 30, false, null, null),
+  ('Circuito para arrancar', 4, 'Puente de glúteos', 2, null, 30, false, null, null),
+  ('Circuito para arrancar', 5, 'Plancha', 2, null, 30, false, 'Con rodillas apoyadas si hace falta', null),
+  ('Circuito para arrancar', 6, 'Paso al costado', 2, null, 30, false, null, null),
+  ('Circuito cardio sin saltos', 1, 'Marcha en el lugar', 3, null, 30, false, null, null),
+  ('Circuito cardio sin saltos', 2, 'Paso al costado', 3, null, 30, false, null, null),
+  ('Circuito cardio sin saltos', 3, 'Boxeo al aire', 3, null, 30, false, null, null),
+  ('Circuito cardio sin saltos', 4, 'Talones a la cola', 3, null, 30, false, null, null),
+  ('Circuito cardio sin saltos', 5, 'Rodilla al codo de pie', 3, null, 30, false, null, null),
+  ('Circuito cuerpo completo', 1, 'Sentadillas', 3, null, 30, false, null, null),
+  ('Circuito cuerpo completo', 2, 'Flexiones', 3, null, 30, false, 'Con rodillas apoyadas si hace falta', null),
+  ('Circuito cuerpo completo', 3, 'Zancada hacia atrás', 3, null, 30, false, null, null),
+  ('Circuito cuerpo completo', 4, 'Perro de caza', 3, null, 30, false, null, null),
+  ('Circuito cuerpo completo', 5, 'Plancha', 3, null, 30, false, null, null),
+  ('Circuito cuerpo completo', 6, 'Escaladores', 3, null, 30, false, null, null),
+  ('Circuito vóley', 1, 'Desplazamiento lateral', 3, null, 25, false, null, null),
+  ('Circuito vóley', 2, 'Salto y aterrizaje suave', 3, null, 25, false, null, null),
+  ('Circuito vóley', 3, 'Toques rápidos al step', 3, null, 25, false, null, null),
+  ('Circuito vóley', 4, 'Plancha con toque de hombro', 3, null, 25, false, null, null),
+  ('Circuito vóley', 5, 'Rotación externa con banda', 3, null, 25, false, null, null);
 
 insert into public.exercises (trainer_id, name)
 select p.id, i.exercise from public.profiles p cross join (select distinct exercise from new_items) i
@@ -26,19 +139,26 @@ where p.role = 'trainer'
 on conflict (trainer_id, name) do nothing;
 
 with created as (
-  insert into public.routines (trainer_id, name)
-  select p.id, i.routine from public.profiles p cross join (select distinct routine from new_items) i
+  insert into public.routines
+    (trainer_id, name, description, duration, intensity, rest_seconds, warmup, circuit, switch_seconds)
+  select p.id, n.name, n.description, n.duration, n.intensity, n.rest_seconds, n.warmup,
+         c.name is not null, c.switch_seconds
+  from public.profiles p cross join new_routines n
+  left join new_circuits c on c.name = n.name
   where p.role = 'trainer'
-    and not exists (select 1 from public.routines r where r.trainer_id = p.id and r.name = i.routine)
+    and not exists (select 1 from public.routines r where r.trainer_id = p.id and r.name = n.name)
   returning id, trainer_id, name
 )
-insert into public.routine_exercises (routine_id, exercise_id, position, sets, reps, seconds, per_side, note)
-select c.id, e.id, i.pos, 3, i.reps, i.secs, i.per_side, i.note
+insert into public.routine_exercises
+  (routine_id, exercise_id, position, sets, reps, seconds, per_side, note, load)
+select c.id, e.id, i.pos, i.sets, i.reps, i.secs, i.per_side, i.note, i.load
 from created c
 join new_items i on i.routine = c.name
 join public.exercises e on e.trainer_id = c.trainer_id and e.name = i.exercise;
 
 drop table new_items;
+drop table new_routines;
+drop table new_circuits;
 
 insert into public.habits (trainer_id, name, position)
 select p.id, h.name, h.position
@@ -82,6 +202,24 @@ from (values
   ('Gato y vaca', 'En cuatro apoyos, redondeá la espalda mientras soltás el aire y arqueala suave mientras lo tomás. Alterná sin apurarte.'),
   ('Rotación de columna en el piso', 'Acostate de costado con las rodillas dobladas y los brazos estirados adelante. Abrí el brazo de arriba hacia el otro lado, siguiéndolo con la mirada, y volvé. Las rodillas no se separan del piso.'),
   ('Estiramiento de cadera', 'Con una rodilla en el piso y el otro pie adelante, llevá la cadera hacia adelante con el torso derecho hasta sentir que estira. Sin rebotar.'),
-  ('Círculos de hombros', 'Con los brazos sueltos, hacé círculos grandes y lentos con los hombros, hacia atrás y después hacia adelante.')
+  ('Círculos de hombros', 'Con los brazos sueltos, hacé círculos grandes y lentos con los hombros, hacia atrás y después hacia adelante.'),
+  ('Sentadilla goblet', 'Sostené una mancuerna contra el pecho con las dos manos. Bajá en sentadilla con la espalda derecha y los codos por dentro de las rodillas, y subí empujando el piso.'),
+  ('Peso muerto rumano', 'De pie con el peso adelante de los muslos y las rodillas apenas dobladas. Llevá la cadera hacia atrás con la espalda derecha, bajando el peso pegado a las piernas, y volvé apretando los glúteos.'),
+  ('Remo con mancuerna', 'Apoyá una mano y la rodilla del mismo lado en un banco o silla firme, con la espalda paralela al piso. Con la otra mano, llevá la mancuerna hacia la cadera y bajá despacio.'),
+  ('Press de pecho en el suelo', 'Boca arriba con las rodillas dobladas y una mancuerna en cada mano. Empujá hacia arriba hasta estirar los brazos y bajá hasta que los codos toquen el piso.'),
+  ('Press Pallof', 'De costado a una banda sujeta a la altura del pecho, agarrala con las dos manos. Estirá los brazos al frente sin dejar que el cuerpo gire, sostené un segundo y volvé.'),
+  ('Toques rápidos al step', 'De frente al step, tocá el borde de arriba con la punta de un pie y cambiá al otro, cada vez más rápido. Mové los brazos como al trotar.'),
+  ('Saltos abriendo y cerrando en el step', 'Parado sobre el step, saltá abriendo las piernas para caer a los costados, en el piso, y volvé arriba juntándolas. Caé suave, con las rodillas flexionadas. Sin salto: bajá un pie por vez.'),
+  ('Bajar del step a sentadilla', 'Parado sobre el step, bajá hacia atrás o al costado y hacé una sentadilla en el piso. Volvé a subir apoyando todo el pie.'),
+  ('Paso lateral sobre el step', 'De costado al step, subí un pie, después el otro y bajá por el otro lado. Volvé igual. Mirá dónde pisás antes de apurarte.'),
+  ('Zancada cruzada con step', 'Con un pie apoyado en el step, llevá la otra pierna atrás en zancada y cambiá de pierna, alternando. Rodilla de adelante apuntando al pie.'),
+  ('Subir y bajar del step', 'Subí un pie y después el otro apoyando toda la planta, y bajá de a uno. Cambiá la pierna que sube primero a mitad del tiempo.'),
+  ('Toques alternados al step', 'De frente al step, apoyá la punta de un pie arriba, volvé y cambiá. Con calma y la espalda derecha.'),
+  ('Paso al costado', 'Dá un paso hacia un lado, juntá el otro pie y volvé. Sumá los brazos para subir el ritmo.'),
+  ('Boxeo al aire', 'Pies separados y rodillas apenas flexionadas. Tirá golpes al frente alternando los brazos, sin trabar los codos.'),
+  ('Talones a la cola', 'Caminando en el lugar, llevá el talón hacia atrás y arriba, alternando las piernas.'),
+  ('Rodilla al codo de pie', 'De pie, subí una rodilla y acercale el codo contrario. Volvé y alterná.'),
+  ('Escaladores', 'En posición de flexión, llevá una rodilla hacia el pecho y cambiá de pierna. Más lento es más fácil, o apoyá las manos en un banco.'),
+  ('Desplazamiento lateral', 'En posición baja, dá pasos laterales rápidos sin cruzar los pies, tocá un punto y volvé para el otro lado.')
 ) as h(name, how)
 where e.name = h.name and e.instructions is null;

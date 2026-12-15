@@ -9,7 +9,7 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "db:test": "supabase test db",
+    "db:test": "node supabase/tests/run.mjs",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts"
   },
   "devDependencies": {

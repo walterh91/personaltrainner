@@ -243,14 +243,14 @@ isOneToOne: false
                   ]
                 },"routine_exercises": {
                   Row: {
-                    "exercise_id": string,"id": string,"note": string | null,"per_side": boolean,"position": number,"reps": number | null,"routine_id": string,"seconds": number | null,"sets": number
+                    "exercise_id": string,"id": string,"load": string | null,"note": string | null,"per_side": boolean,"position": number,"reps": number | null,"routine_id": string,"seconds": number | null,"sets": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "exercise_id": string,"id"?: string,"note"?: string | null,"per_side"?: boolean,"position": number,"reps"?: number | null,"routine_id": string,"seconds"?: number | null,"sets"?: number
+                    "exercise_id": string,"id"?: string,"load"?: string | null,"note"?: string | null,"per_side"?: boolean,"position": number,"reps"?: number | null,"routine_id": string,"seconds"?: number | null,"sets"?: number
                   }
                   Update: {
-                    "exercise_id"?: string,"id"?: string,"note"?: string | null,"per_side"?: boolean,"position"?: number,"reps"?: number | null,"routine_id"?: string,"seconds"?: number | null,"sets"?: number
+                    "exercise_id"?: string,"id"?: string,"load"?: string | null,"note"?: string | null,"per_side"?: boolean,"position"?: number,"reps"?: number | null,"routine_id"?: string,"seconds"?: number | null,"sets"?: number
                   }
                   Relationships: [
                     {
@@ -269,14 +269,14 @@ isOneToOne: false
                   ]
                 },"routines": {
                   Row: {
-                    "created_at": string,"description": string | null,"id": string,"name": string,"status": Database["public"]['Enums']["routine_status"],"trainer_id": string
+                    "circuit": boolean,"created_at": string,"description": string | null,"duration": string | null,"id": string,"intensity": number | null,"name": string,"rest_seconds": number | null,"status": Database["public"]['Enums']["routine_status"],"switch_seconds": number | null,"trainer_id": string,"warmup": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"status"?: Database["public"]['Enums']["routine_status"],"trainer_id"?: string
+                    "circuit"?: boolean,"created_at"?: string,"description"?: string | null,"duration"?: string | null,"id"?: string,"intensity"?: number | null,"name": string,"rest_seconds"?: number | null,"status"?: Database["public"]['Enums']["routine_status"],"switch_seconds"?: number | null,"trainer_id"?: string,"warmup"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"status"?: Database["public"]['Enums']["routine_status"],"trainer_id"?: string
+                    "circuit"?: boolean,"created_at"?: string,"description"?: string | null,"duration"?: string | null,"id"?: string,"intensity"?: number | null,"name"?: string,"rest_seconds"?: number | null,"status"?: Database["public"]['Enums']["routine_status"],"switch_seconds"?: number | null,"trainer_id"?: string,"warmup"?: string | null
                   }
                   Relationships: [
                     {
@@ -289,14 +289,14 @@ isOneToOne: false
                   ]
                 },"set_logs": {
                   Row: {
-                    "done_at": string,"exercise_name": string,"id": string,"routine_exercise_id": string | null,"session_id": string,"set_number": number,"target_reps": number | null,"target_seconds": number | null
+                    "done_at": string,"exercise_name": string,"id": string,"routine_exercise_id": string | null,"session_id": string,"set_number": number,"target_reps": number | null,"target_seconds": number | null,"weight_kg": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "done_at"?: string,"exercise_name": string,"id"?: string,"routine_exercise_id"?: string | null,"session_id": string,"set_number": number,"target_reps"?: number | null,"target_seconds"?: number | null
+                    "done_at"?: string,"exercise_name": string,"id"?: string,"routine_exercise_id"?: string | null,"session_id": string,"set_number": number,"target_reps"?: number | null,"target_seconds"?: number | null,"weight_kg"?: number | null
                   }
                   Update: {
-                    "done_at"?: string,"exercise_name"?: string,"id"?: string,"routine_exercise_id"?: string | null,"session_id"?: string,"set_number"?: number,"target_reps"?: number | null,"target_seconds"?: number | null
+                    "done_at"?: string,"exercise_name"?: string,"id"?: string,"routine_exercise_id"?: string | null,"session_id"?: string,"set_number"?: number,"target_reps"?: number | null,"target_seconds"?: number | null,"weight_kg"?: number | null
                   }
                   Relationships: [
                     {
@@ -392,7 +392,7 @@ isOneToOne: false
           }
           Functions: {
             "save_routine":
-{ Args: { "p_description": string,"p_items": Json,"p_name": string,"p_routine_id": string }; Returns: undefined
+{ Args: { "p_circuit"?: boolean,"p_description": string,"p_duration"?: string,"p_intensity"?: number,"p_items": Json,"p_name": string,"p_rest_seconds"?: number,"p_routine_id": string,"p_switch_seconds"?: number,"p_warmup"?: string }; Returns: undefined
                            }
           }
           Enums: {

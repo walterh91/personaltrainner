@@ -35,7 +35,7 @@ export function useWorkout(routineId: string, date: string) {
     });
   }
 
-  function toggleSet(itemId: string, setNumber: number) {
+  function toggleSet(itemId: string, setNumber: number, weight: number | null) {
     const before = current.current;
     if (!before) return;
     const key = api.setKey(itemId, setNumber);
@@ -49,7 +49,7 @@ export function useWorkout(routineId: string, date: string) {
       if (marking) {
         const id = sessionId ?? (await api.createSession(routineId, date));
         show({ ...current.current!, sessionId: id });
-        await api.addSet(id, itemId, setNumber);
+        await api.addSet(id, itemId, setNumber, weight);
       } else if (sessionId) {
         await api.removeSet(sessionId, itemId, setNumber);
         // Sin series marcadas no cuenta como entreno.
@@ -58,6 +58,14 @@ export function useWorkout(routineId: string, date: string) {
           show({ ...current.current!, sessionId: null });
         }
       }
+    });
+  }
+
+  /** Corrige el peso de las series ya marcadas hoy de un ejercicio. */
+  function setWeight(itemId: string, weight: number | null) {
+    enqueue(async () => {
+      const sessionId = current.current!.sessionId;
+      if (sessionId) await api.saveWeight(sessionId, itemId, weight);
     });
   }
 
@@ -71,5 +79,5 @@ export function useWorkout(routineId: string, date: string) {
     });
   }
 
-  return { workout, error, toggleSet, setMood };
+  return { workout, error, toggleSet, setWeight, setMood };
 }

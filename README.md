@@ -4,7 +4,7 @@ PWA (front en Cloudflare) con Supabase (Postgres, Auth, Storage). El alcance est
 
 Hecho: base de datos y permisos, login con código, consentimientos, "Hoy" con temporizador y explicación de cada ejercicio, "Hábitos", "Progreso" con fotos, "Mi ficha" y panel del entrenador. Falta publicarlo. Comidas y recordatorios son la fase 2.
 
-Las rutinas y hábitos iniciales que no son datos de prueba están en `supabase/contenido-inicial.sql` (borradores; en la nube se corre una vez, después de crear al entrenador).
+Las rutinas, hábitos y explicaciones iniciales están en `supabase/contenido-inicial.sql` (borradores; en la nube se corre una vez, después de crear al entrenador). `seed.sql` y `seed-asignaciones.sql` son solo datos de prueba.
 
 ## Base local
 
