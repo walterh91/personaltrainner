@@ -106,6 +106,20 @@ export function StudentDetail({ id }: { id: string }) {
         )}
       </section>
 
+      {data.hasHealthConsent && data.habits.length > 0 && (
+        <section>
+          <h2>Hábitos esta semana</h2>
+          <ul className="list">
+            {data.habits.map((h) => (
+              <li key={h.id} className="card inline">
+                <span>{h.name}</span>
+                <strong>{h.weekDays} de 7</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section>
         <h2>Progreso</h2>
         <MetricsComparison measurements={data.measurements} />

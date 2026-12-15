@@ -1,4 +1,5 @@
 import { useRoute } from '../../lib/useRoute';
+import { HabitList } from './HabitList';
 import { RoutineEditor } from './RoutineEditor';
 import { RoutineList } from './RoutineList';
 import { StudentDetail } from './StudentDetail';
@@ -6,25 +7,24 @@ import { StudentList } from './StudentList';
 
 export function TrainerHome({ userId }: { userId: string }) {
   const { section, id } = useRoute();
-  const routines = section === 'rutinas';
+  const tab = section === 'rutinas' || section === 'habitos' ? section : 'alumnos';
 
   return (
     <main>
       <nav className="tabs">
-        <a href="#/alumnos" aria-current={!routines ? 'page' : undefined}>
-          Alumnos
-        </a>
-        <a href="#/rutinas" aria-current={routines ? 'page' : undefined}>
-          Rutinas
-        </a>
+        {[
+          ['alumnos', 'Alumnos'],
+          ['rutinas', 'Rutinas'],
+          ['habitos', 'Hábitos'],
+        ].map(([key, label]) => (
+          <a key={key} href={`#/${key}`} aria-current={tab === key ? 'page' : undefined}>
+            {label}
+          </a>
+        ))}
       </nav>
-      {routines ? (
-        id ? <RoutineEditor key={id} id={id} /> : <RoutineList />
-      ) : id ? (
-        <StudentDetail key={id} id={id} />
-      ) : (
-        <StudentList trainerId={userId} />
-      )}
+      {tab === 'habitos' && <HabitList />}
+      {tab === 'rutinas' && (id ? <RoutineEditor key={id} id={id} /> : <RoutineList />)}
+      {tab === 'alumnos' && (id ? <StudentDetail key={id} id={id} /> : <StudentList trainerId={userId} />)}
     </main>
   );
 }

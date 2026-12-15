@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { appToday, appTodayLabel } from '../../lib/date';
 import { loadRoutines, MOODS, setKey, type Item, type Routine } from './api';
+import { useTimer } from './useTimer';
 import { useWorkout } from './useWorkout';
 
 const STORAGE_KEY = 'ultima-rutina';
+const REST_KEY = 'descanso';
+const REST_OPTIONS = [30, 60, 90, 0];
+const PREP_SECONDS = 5;
 
 /** La fecha de hoy, actualizada si la app vuelve a primer plano otro día. */
 function useToday() {
@@ -62,6 +66,34 @@ export function Today({ blockedReason }: { blockedReason: string | null }) {
 
 function Workout({ routine, date, blocked }: { routine: Routine; date: string; blocked: boolean }) {
   const { workout, error, toggleSet, setMood } = useWorkout(routine.id, date);
+  const [rest, setRest] = useState(() => Number(localStorage.getItem(REST_KEY) ?? 60));
+
+  const isDone = (itemId: string, n: number) => workout?.done.has(setKey(itemId, n)) ?? false;
+
+  /** Marca o desmarca, y al marcar arranca el descanso si quedan series. */
+  function mark(item: Item, n: number) {
+    const marking = !isDone(item.id, n);
+    toggleSet(item.id, n);
+    if (!marking) return;
+    const total = routine.items.reduce((sum, i) => sum + i.sets, 0);
+    if (rest > 0 && (workout?.done.size ?? 0) + 1 < total) clock.start('rest', rest, item.id, 'Descanso');
+    else clock.stop();
+  }
+
+  const clock = useTimer((ended) => {
+    const item = routine.items.find((i) => i.id === ended.itemId);
+    if (!item?.seconds) return;
+    if (ended.kind === 'prep') clock.start('work', item.seconds, item.id, item.name);
+    if (ended.kind === 'work') {
+      const next = Array.from({ length: item.sets }, (_, i) => i + 1).find((n) => !isDone(item.id, n));
+      if (next) mark(item, next);
+    }
+  });
+
+  function chooseRest(seconds: number) {
+    setRest(seconds);
+    localStorage.setItem(REST_KEY, String(seconds));
+  }
 
   return (
     <>
@@ -70,6 +102,16 @@ function Workout({ routine, date, blocked }: { routine: Routine; date: string; b
           {error}
         </p>
       )}
+      <label className="rest">
+        Descanso entre series
+        <select value={rest} onChange={(e) => chooseRest(Number(e.target.value))}>
+          {REST_OPTIONS.map((s) => (
+            <option key={s} value={s}>
+              {s ? `${s} s` : 'Sin descanso'}
+            </option>
+          ))}
+        </select>
+      </label>
       <ul className="exercises">
         {routine.items.map((item) => (
           <Exercise
@@ -77,7 +119,8 @@ function Workout({ routine, date, blocked }: { routine: Routine; date: string; b
             item={item}
             done={workout?.done}
             disabled={blocked || !workout}
-            onToggle={(n) => toggleSet(item.id, n)}
+            onToggle={(n) => mark(item, n)}
+            onStart={() => clock.start('prep', PREP_SECONDS, item.id, `Preparate: ${item.name}`)}
           />
         ))}
       </ul>
@@ -98,6 +141,22 @@ function Workout({ routine, date, blocked }: { routine: Routine; date: string; b
         </div>
         {!blocked && !workout?.done.size && <p className="muted">Marcá al menos una serie para elegir.</p>}
       </section>
+
+      {clock.timer && (
+        <>
+          <div className="timer-space" />
+          <div className={`timer ${clock.timer.kind}`} role="timer">
+            <div>
+              <span>{clock.timer.label}</span>
+              <strong>
+                {Math.floor(clock.remaining / 60)}:{String(clock.remaining % 60).padStart(2, '0')}
+              </strong>
+            </div>
+            {clock.timer.kind === 'rest' && <button onClick={() => clock.extend(15)}>+15 s</button>}
+            <button onClick={clock.stop}>{clock.timer.kind === 'rest' ? 'Saltar' : 'Cancelar'}</button>
+          </div>
+        </>
+      )}
     </>
   );
 }
@@ -107,9 +166,10 @@ type ExerciseProps = {
   done: Set<string> | undefined;
   disabled: boolean;
   onToggle: (setNumber: number) => void;
+  onStart: () => void;
 };
 
-function Exercise({ item, done, disabled, onToggle }: ExerciseProps) {
+function Exercise({ item, done, disabled, onToggle, onStart }: ExerciseProps) {
   const sets = Array.from({ length: item.sets }, (_, i) => i + 1);
   const complete = sets.every((n) => done?.has(setKey(item.id, n)));
 
@@ -121,6 +181,11 @@ function Exercise({ item, done, disabled, onToggle }: ExerciseProps) {
         {item.perSide && <small> por pierna</small>}
       </p>
       {item.note && <p className="muted">{item.note}</p>}
+      {item.seconds !== null && !complete && (
+        <button className="wide" disabled={disabled} onClick={onStart}>
+          ▶ Cronometrar {item.seconds} s
+        </button>
+      )}
       <div className="sets">
         {sets.map((n) => {
           const marked = done?.has(setKey(item.id, n)) ?? false;

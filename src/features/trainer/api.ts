@@ -1,6 +1,7 @@
 import type { Database, Json } from '../../lib/database.types';
 import { isMinor, weekStart } from '../../lib/date';
 import { supabase } from '../../lib/supabase';
+import { loadHabits } from '../habits/api';
 import { loadMeasurements, loadPhotos } from '../progress/api';
 
 export type RoutineStatus = Database['public']['Enums']['routine_status'];
@@ -67,7 +68,8 @@ export async function cancelInvitation(id: string) {
 }
 
 export async function loadStudent(id: string) {
-  const [student, health, consents, sessions, measurements, photos, assignments, routines] = await Promise.all([
+  const [student, health, consents, sessions, measurements, photos, assignments, routines, habits] =
+    await Promise.all([
     supabase
       .from('students')
       .select('birth_date, clearance_pending, profiles!students_profile_id_fkey(full_name)')
@@ -94,6 +96,7 @@ export async function loadStudent(id: string) {
     loadPhotos(id),
     supabase.from('assignments').select('id, routine_id, routines(name, status)').eq('student_id', id).throwOnError(),
     supabase.from('routines').select('id, name').eq('status', 'published').order('name').throwOnError(),
+    loadHabits(id),
   ]);
 
   return {
@@ -107,6 +110,7 @@ export async function loadStudent(id: string) {
     sessions: sessions.data,
     measurements,
     photos,
+    habits,
     assignments: assignments.data,
     available: routines.data.filter((r) => !assignments.data.some((a) => a.routine_id === r.id)),
   };

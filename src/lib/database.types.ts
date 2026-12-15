@@ -95,6 +95,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"habit_logs": {
+                  Row: {
+                    "done_on": string,"habit_id": string,"student_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "done_on"?: string,"habit_id": string,"student_id"?: string
+                  }
+                  Update: {
+                    "done_on"?: string,"habit_id"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "habit_logs_habit_id_fkey"
+      columns: ["habit_id"]
+isOneToOne: false
+      referencedRelation: "habits"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "habit_logs_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["profile_id"]
+    }
+                  ]
+                },"habits": {
+                  Row: {
+                    "archived": boolean,"id": string,"name": string,"position": number,"trainer_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived"?: boolean,"id"?: string,"name": string,"position"?: number,"trainer_id"?: string
+                  }
+                  Update: {
+                    "archived"?: boolean,"id"?: string,"name"?: string,"position"?: number,"trainer_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "habits_trainer_id_fkey"
+      columns: ["trainer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"invitations": {
                   Row: {
                     "accepted_at": string | null,"birth_date": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"role": Database["public"]['Enums']["user_role"],"trainer_id": string | null

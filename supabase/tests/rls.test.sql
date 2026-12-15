@@ -1,7 +1,7 @@
 -- Pruebas de permisos sobre los datos de seed.sql.  npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(52);
 
 -- Segundo entrenador, sin alumnos.
 insert into public.invitations (email, role) values ('otro@example.com', 'trainer');
@@ -147,6 +147,22 @@ select pg_temp.ana();
 select throws_ok(
   $$ select public.save_routine(id, 'hackeada', null, '[]') from public.routines limit 1 $$,
   'P0001', 'La rutina no existe o no es tuya', 'un alumno no puede editar rutinas');
+
+-- Hábitos
+create function pg_temp.check_habit() returns text language sql as $$
+  select 'insert into public.habit_logs (habit_id) select id from public.habits order by position limit 1'
+$$;
+select pg_temp.bruno();
+select lives_ok(pg_temp.check_habit(), 'el alumno marca un hábito');
+select throws_ok($$ insert into public.habits (name) values ('mío') $$, '42501', null, 'pero no crea hábitos');
+select throws_ok($$ insert into public.habit_logs (habit_id, done_on) select id, current_date - 30 from public.habits limit 1 $$,
+  '42501', null, 'ni marca días pasados');
+select pg_temp.trainer();
+select is((select count(*)::int from public.habit_logs), 1, 'su entrenador ve la marca');
+select pg_temp.other();
+select is((select count(*)::int from public.habit_logs), 0, 'otro entrenador no');
+select pg_temp.dani();
+select throws_ok(pg_temp.check_habit(), '42501', null, 'sin consentimiento no se marca');
 
 -- Corregir datos de un alumno
 select pg_temp.trainer();
