@@ -1,3 +1,4 @@
+import { TabBar, type Tab } from '../../components/TabBar';
 import { useRoute } from '../../lib/useRoute';
 import { ExerciseList } from './ExerciseList';
 import { HabitList } from './HabitList';
@@ -6,24 +7,20 @@ import { RoutineList } from './RoutineList';
 import { StudentDetail } from './StudentDetail';
 import { StudentList } from './StudentList';
 
+const TABS: Tab[] = [
+  { key: 'alumnos', label: 'Alumnos' },
+  { key: 'rutinas', label: 'Rutinas' },
+  { key: 'ejercicios', label: 'Ejercicios' },
+  { key: 'habitos', label: 'Hábitos' },
+];
+
 export function TrainerHome({ userId }: { userId: string }) {
   const { section, id } = useRoute();
   const tab = section === 'rutinas' || section === 'ejercicios' || section === 'habitos' ? section : 'alumnos';
 
   return (
     <main>
-      <nav className="tabs">
-        {[
-          ['alumnos', 'Alumnos'],
-          ['rutinas', 'Rutinas'],
-          ['ejercicios', 'Ejercicios'],
-          ['habitos', 'Hábitos'],
-        ].map(([key, label]) => (
-          <a key={key} href={`#/${key}`} aria-current={tab === key ? 'page' : undefined}>
-            {label}
-          </a>
-        ))}
-      </nav>
+      <TabBar tabs={TABS} current={tab} />
       {tab === 'habitos' && <HabitList />}
       {tab === 'ejercicios' && <ExerciseList />}
       {tab === 'rutinas' && (id ? <RoutineEditor key={id} id={id} /> : <RoutineList />)}

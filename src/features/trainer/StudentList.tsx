@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Meter } from '../../components/Meter';
 import { appToday } from '../../lib/date';
 import { useLoad } from '../../lib/useLoad';
 import { MOODS } from '../today/api';
@@ -25,7 +26,13 @@ export function StudentList({ trainerId }: { trainerId: string }) {
         {data.students.map((student) => (
           <li key={student.id}>
             <a className="card" href={`#/alumnos/${student.id}`}>
-              <strong>{student.name}</strong>
+              <span className="person">
+                <span className="avatar" aria-hidden="true">
+                  {student.name.charAt(0).toUpperCase()}
+                </span>
+                <strong>{student.name}</strong>
+              </span>
+              <Meter filled={student.week} />
               <span className="muted">
                 Entrenos esta semana: {student.days}
                 {student.mood && ` · ${MOODS.find((m) => m.value === student.mood)!.label}`}

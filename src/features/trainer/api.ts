@@ -1,5 +1,5 @@
 import type { Database, Json } from '../../lib/database.types';
-import { isMinor, weekStart } from '../../lib/date';
+import { isMinor, weekDates, weekStart } from '../../lib/date';
 import { supabase } from '../../lib/supabase';
 import { loadHabits } from '../habits/api';
 import { loadMeasurements, loadPhotos } from '../progress/api';
@@ -48,6 +48,7 @@ export async function loadStudents() {
           // varias rutinas el mismo día cuentan como un entreno
           days: new Set(week.map((w) => w.performed_on)).size,
           mood: week.find((w) => w.mood)?.mood ?? null,
+          week: weekDates().map((date) => week.some((w) => w.performed_on === date)),
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name, 'es')),

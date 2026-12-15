@@ -42,15 +42,17 @@ export function Today({ blockedReason }: { blockedReason: string | null }) {
 
   return (
     <main>
-      <h1>Hoy</h1>
-      <p className="muted date">{appTodayLabel()}</p>
+      <header className="hero">
+        <h1>Hoy</h1>
+        <p>{appTodayLabel()}</p>
+      </header>
       {blockedReason && <p className="notice">{blockedReason}</p>}
 
       {!routine ? (
         <p>Todavía no tenés rutinas asignadas. Tu entrenador te las va a cargar.</p>
       ) : (
         <>
-          <div className="tabs" role="group" aria-label="Rutina">
+          <div className="chips" role="group" aria-label="Rutina">
             {routines.map((r) => (
               <button key={r.id} aria-pressed={r.id === routine.id} onClick={() => choose(r.id)}>
                 {r.name}
@@ -69,13 +71,18 @@ function Workout({ routine, date, blocked }: { routine: Routine; date: string; b
   const [rest, setRest] = useState(() => Number(localStorage.getItem(REST_KEY) ?? 60));
 
   const isDone = (itemId: string, n: number) => workout?.done.has(setKey(itemId, n)) ?? false;
+  const total = routine.items.reduce((sum, i) => sum + i.sets, 0);
+  // se cuenta sobre la rutina actual: una marca vieja de un ejercicio quitado no suma
+  const count = routine.items.reduce(
+    (sum, i) => sum + Array.from({ length: i.sets }, (_, n) => n + 1).filter((n) => isDone(i.id, n)).length,
+    0,
+  );
 
   /** Marca o desmarca, y al marcar arranca el descanso si quedan series. */
   function mark(item: Item, n: number) {
     const marking = !isDone(item.id, n);
     toggleSet(item.id, n);
     if (!marking) return;
-    const total = routine.items.reduce((sum, i) => sum + i.sets, 0);
     if (rest > 0 && (workout?.done.size ?? 0) + 1 < total) clock.start('rest', rest, item.id, 'Descanso');
     else clock.stop();
   }
@@ -102,6 +109,17 @@ function Workout({ routine, date, blocked }: { routine: Routine; date: string; b
           {error}
         </p>
       )}
+      <div className={count === total && total > 0 ? 'progress full' : 'progress'}>
+        <p>
+          <span>{count === total && total > 0 ? '¡Rutina completa!' : 'Tu avance'}</span>
+          <span>
+            {count} de {total} series
+          </span>
+        </p>
+        <div className="bar" aria-hidden="true">
+          <span style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
+        </div>
+      </div>
       <label className="rest">
         Descanso entre series
         <select value={rest} onChange={(e) => chooseRest(Number(e.target.value))}>

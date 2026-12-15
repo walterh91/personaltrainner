@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Meter } from '../../components/Meter';
 import { appTodayLabel } from '../../lib/date';
 import { useLoad } from '../../lib/useLoad';
 import { loadHabits, setHabitDone } from './api';
@@ -26,8 +27,10 @@ export function Habits({ userId, canStore }: { userId: string; canStore: boolean
 
   return (
     <main>
-      <h1>Hábitos</h1>
-      <p className="muted date">{appTodayLabel()}</p>
+      <header className="hero">
+        <h1>Hábitos</h1>
+        <p>{appTodayLabel()}</p>
+      </header>
       {!canStore && <p className="notice">Falta la autorización de tus padres para guardar datos.</p>}
       {data.length === 0 ? (
         <p>Tu entrenador todavía no cargó hábitos.</p>
@@ -48,11 +51,14 @@ export function Habits({ userId, canStore }: { userId: string; canStore: boolean
                   disabled={busy || !canStore}
                   onClick={() => toggle(habit.id, !habit.doneToday)}
                 >
-                  <span>
-                    {habit.doneToday ? '✓ ' : ''}
-                    {habit.name}
+                  <span className="inline">
+                    <span>
+                      {habit.doneToday ? '✓ ' : ''}
+                      {habit.name}
+                    </span>
+                    <small>{habit.weekDays} de 7</small>
                   </span>
-                  <small>{habit.weekDays} de 7</small>
+                  <Meter filled={habit.weekDays} />
                 </button>
               </li>
             ))}

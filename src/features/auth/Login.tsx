@@ -37,7 +37,15 @@ export function Login() {
 
   return (
     <main className="screen login">
-      <h1>Entrenamiento</h1>
+      <header className="hero">
+        <div className="discs" aria-hidden="true">
+          <span className="on" />
+          <span className="on" />
+          <span />
+        </div>
+        <h1>Entrenamiento</h1>
+        <p>Tu rutina, serie por serie.</p>
+      </header>
       <form onSubmit={submit}>
         {!sent ? (
           <label>

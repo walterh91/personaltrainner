@@ -23,3 +23,11 @@ export const shortDate = (date: string) =>
   new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' }).format(
     new Date(`${date}T00:00:00Z`),
   );
+
+/** Las siete fechas de la semana actual, de lunes a domingo. */
+export const weekDates = () =>
+  Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(`${weekStart()}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + i);
+    return day.toISOString().slice(0, 10);
+  });
