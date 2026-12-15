@@ -383,3 +383,23 @@ textarea {
 .file:focus-within {
   outline: 2px solid var(--accent);
 }
+
+details {
+  margin-top: 1.5rem;
+}
+
+summary {
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--accent);
+}
+
+button.danger {
+  width: 100%;
+  margin-top: 1rem;
+  border-color: var(--error);
+  color: var(--error);
+  font-weight: 600;
+}

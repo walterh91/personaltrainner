@@ -43,5 +43,5 @@ El nombre ("Entrenamiento"), el ícono y el texto del consentimiento son proviso
 - **SMTP propio** en Supabase. El envío incluido es solo para pruebas.
 - **Configurar el proyecto en la nube** igual que `supabase/config.jsonc`: confirmación de email activada y las plantillas de `supabase/templates/`.
 - **Alta del entrenador y rutinas iniciales en la nube.** `seed.sql` es solo para local: no correrlo en producción.
-- **Baja de un alumno:** borrar el usuario en Supabase elimina sus datos, pero no los archivos de Storage (hay que borrar su carpeta a mano) ni la fila de `invitations`.
+- **Publicar la función de baja:** `npx supabase functions deploy delete-student`. Borrar un alumno desde Supabase Studio no elimina sus fotos; hacerlo desde el panel.
 - **Texto de los consentimientos.** Los datos de prueba usan `borrador-1`.

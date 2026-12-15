@@ -98,6 +98,7 @@ export async function loadStudent(id: string) {
 
   return {
     name: student.data.profiles.full_name,
+    birthDate: student.data.birth_date,
     minor: isMinor(student.data.birth_date),
     clearancePending: student.data.clearance_pending,
     hasHealthConsent: consents.data.some((c) => c.type === 'health_data'),
@@ -109,6 +110,24 @@ export async function loadStudent(id: string) {
     assignments: assignments.data,
     available: routines.data.filter((r) => !assignments.data.some((a) => a.routine_id === r.id)),
   };
+}
+
+/** .single() hace fallar el guardado si RLS no dejó tocar ninguna fila. */
+export async function updateStudent(id: string, fullName: string, birthDate: string) {
+  await supabase.from('profiles').update({ full_name: fullName.trim() }).eq('id', id).select('id').single().throwOnError();
+  await supabase
+    .from('students')
+    .update({ birth_date: birthDate })
+    .eq('profile_id', id)
+    .select('profile_id')
+    .single()
+    .throwOnError();
+}
+
+/** Borra al alumno con sus datos y fotos. No se puede deshacer. */
+export async function deleteStudent(studentId: string) {
+  const { error } = await supabase.functions.invoke('delete-student', { body: { studentId } });
+  if (error) throw error;
 }
 
 export async function assign(studentId: string, routineId: string) {

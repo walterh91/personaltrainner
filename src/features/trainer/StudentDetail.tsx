@@ -1,9 +1,18 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { shortDate } from '../../lib/date';
+import { appToday, shortDate } from '../../lib/date';
 import { useLoad } from '../../lib/useLoad';
 import { MetricsComparison, PhotoComparison } from '../progress/Comparison';
 import { MOODS } from '../today/api';
-import { assign, loadStudent, recordClearance, recordGuardian, STATUS_LABEL, unassign } from './api';
+import {
+  assign,
+  deleteStudent,
+  loadStudent,
+  recordClearance,
+  recordGuardian,
+  STATUS_LABEL,
+  unassign,
+  updateStudent,
+} from './api';
 
 export function StudentDetail({ id }: { id: string }) {
   const load = useCallback(() => loadStudent(id), [id]);
@@ -143,7 +152,98 @@ export function StudentDetail({ id }: { id: string }) {
           </p>
         )}
       </section>
+
+      <EditStudent
+        name={data.name}
+        birthDate={data.birthDate}
+        busy={busy}
+        onSave={(name, birthDate) => run(() => updateStudent(id, name, birthDate))}
+      />
+      <DeleteStudent id={id} name={data.name} />
     </>
+  );
+}
+
+type EditStudentProps = {
+  name: string;
+  birthDate: string;
+  busy: boolean;
+  onSave: (name: string, birthDate: string) => void;
+};
+
+function EditStudent({ name, birthDate, busy, onSave }: EditStudentProps) {
+  const [newName, setNewName] = useState(name);
+  const [newDate, setNewDate] = useState(birthDate);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (newName.trim()) onSave(newName, newDate);
+  }
+
+  return (
+    <details>
+      <summary>Corregir datos</summary>
+      <form onSubmit={submit}>
+        <label>
+          Nombre
+          <input type="text" required value={newName} onChange={(e) => setNewName(e.target.value)} />
+        </label>
+        <label>
+          Fecha de nacimiento
+          <input
+            type="date"
+            required
+            min="1920-01-01"
+            max={appToday()}
+            value={newDate}
+            onChange={(e) => setNewDate(e.target.value)}
+          />
+        </label>
+        <button className="primary" disabled={busy || (newName === name && newDate === birthDate)}>
+          Guardar datos
+        </button>
+      </form>
+    </details>
+  );
+}
+
+function DeleteStudent({ id, name }: { id: string; name: string }) {
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const confirmed = typed.trim().toLowerCase() === name.trim().toLowerCase();
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!confirmed) return;
+    setBusy(true);
+    setError('');
+    try {
+      await deleteStudent(id);
+      location.hash = '#/alumnos';
+    } catch {
+      setError('No se pudo borrar. Probá de nuevo.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details>
+      <summary>Dar de baja</summary>
+      <form onSubmit={submit}>
+        <p>
+          Se borran <strong>para siempre</strong> sus datos, entrenos, medidas y fotos.
+        </p>
+        <label>
+          Para confirmar, escribí: {name}
+          <input type="text" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        </label>
+        {error && <p className="error">{error}</p>}
+        <button className="danger" disabled={!confirmed || busy}>
+          {busy ? 'Borrando…' : 'Borrar alumno'}
+        </button>
+      </form>
+    </details>
   );
 }
 
