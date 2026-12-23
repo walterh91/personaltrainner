@@ -58,6 +58,23 @@ Movilidad suave de tobillos y cadera'),
 8 sentadillas sin peso
 Movilidad suave de tobillos y cadera');
 
+insert into new_circuits values
+  ('Mañana de 30 minutos', 15),
+  ('Pausa activa de 5 minutos', 5);
+insert into new_routines values
+  ('Mañana de 30 minutos', 'Bloque de 7:30 a 8:00. Calentá 5 minutos, hacé el circuito y cerrá con 3 minutos de estiramiento suave. Terminás con ganas de ducharte, no de acostarte.', '30 min', 6, 60, '2 min de marcha en el lugar
+10 círculos de hombros hacia adelante y 10 hacia atrás
+8 sentadillas sin peso
+10 toques de rodilla alternados
+1 min de movilidad de cadera'),
+  ('Pausa activa de 5 minutos', 'Para cortar el trabajo sentado y soltar el cuerpo. Se hace en cualquier lado.', '5 min', 2, 15, null),
+  ('Bici con los chicos', 'Ritmo tranquilo: tenés que poder charlar. Mejor cuando baja el sol, con casco y luces si ya oscurece.', '40 min', 4, null, null),
+  ('Caminata', 'A paso vivo, el que te deja hablar pero no cantar.', '30 min', 3, null, null),
+  ('Partido de vóley', 'Jugar también es entrenar. Entrá en calor antes de saltar.', '45 min', 5, null, '5 min de trote suave o marcha
+10 círculos de hombros
+10 sentadillas sin peso
+Saltitos suaves en el lugar');
+
 create temp table new_items (
   routine text, pos int, exercise text, sets int, reps int, secs int, per_side boolean, note text, load text
 );
@@ -131,7 +148,22 @@ insert into new_items values
   ('Circuito vóley', 2, 'Salto y aterrizaje suave', 3, null, 25, false, null, null),
   ('Circuito vóley', 3, 'Toques rápidos al step', 3, null, 25, false, null, null),
   ('Circuito vóley', 4, 'Plancha con toque de hombro', 3, null, 25, false, null, null),
-  ('Circuito vóley', 5, 'Rotación externa con banda', 3, null, 25, false, null, null);
+  ('Circuito vóley', 5, 'Rotación externa con banda', 3, null, 25, false, null, null),
+  ('Mañana de 30 minutos', 1, 'Sentadillas', 3, null, 40, false, null, null),
+  ('Mañana de 30 minutos', 2, 'Flexiones', 3, null, 40, false, 'Con rodillas apoyadas si hace falta', null),
+  ('Mañana de 30 minutos', 3, 'Zancada hacia atrás', 3, null, 40, false, 'Alterná las piernas', null),
+  ('Mañana de 30 minutos', 4, 'Rodilla al codo de pie', 3, null, 40, false, null, null),
+  ('Mañana de 30 minutos', 5, 'Puente de glúteos', 3, null, 40, false, null, null),
+  ('Mañana de 30 minutos', 6, 'Escaladores', 3, null, 40, false, null, null),
+  ('Mañana de 30 minutos', 7, 'Plancha', 3, null, 40, false, null, null),
+  ('Pausa activa de 5 minutos', 1, 'Círculos de hombros', 2, null, 30, false, null, null),
+  ('Pausa activa de 5 minutos', 2, 'Gato y vaca', 2, null, 30, false, null, null),
+  ('Pausa activa de 5 minutos', 3, 'Estiramiento de cadera', 2, null, 30, false, 'Cambiá de lado a la mitad del tiempo', null),
+  ('Pausa activa de 5 minutos', 4, 'Sentadillas', 2, null, 30, false, null, null),
+  ('Pausa activa de 5 minutos', 5, 'Elevación de talones', 2, null, 30, false, null, null),
+  ('Bici con los chicos', 1, 'Andar en bici', 1, null, 2400, false, null, null),
+  ('Caminata', 1, 'Caminata a paso vivo', 1, null, 1800, false, null, null),
+  ('Partido de vóley', 1, 'Jugar al vóley', 1, null, 2700, false, null, null);
 
 insert into public.exercises (trainer_id, name)
 select p.id, i.exercise from public.profiles p cross join (select distinct exercise from new_items) i
@@ -156,6 +188,32 @@ from created c
 join new_items i on i.routine = c.name
 join public.exercises e on e.trainer_id = c.trainer_id and e.name = i.exercise;
 
+-- Momento del día sugerido. Solo a las que todavía no tienen uno: no pisa lo que elija el entrenador.
+update public.routines r set moment = m.moment
+from (values
+  ('Mañana de 30 minutos', 'morning'),
+  ('Circuito con step', 'morning'),
+  ('Circuito para arrancar', 'morning'),
+  ('Circuito cuerpo completo', 'morning'),
+  ('Circuito cardio sin saltos', 'morning'),
+  ('Circuito con step suave', 'morning'),
+  ('Calistenia inicial', 'morning'),
+  ('Cuerpo completo', 'morning'),
+  ('Bajo impacto', 'morning'),
+  ('Piernas y glúteos', 'morning'),
+  ('Tren superior', 'morning'),
+  ('Core y estabilidad', 'morning'),
+  ('Reconocimiento Fénix', 'morning'),
+  ('Pausa activa de 5 minutos', 'afternoon'),
+  ('Movilidad', 'afternoon'),
+  ('Bici con los chicos', 'evening'),
+  ('Caminata', 'evening'),
+  ('Partido de vóley', 'evening'),
+  ('Circuito vóley', 'evening'),
+  ('Vóley', 'evening')
+) as m(name, moment)
+where r.name = m.name and r.moment is null;
+
 drop table new_items;
 drop table new_routines;
 drop table new_circuits;
@@ -169,7 +227,8 @@ cross join (values
   (3, 'Caminé o me moví al menos 30 minutos'),
   (4, 'Comí frutas o verduras'),
   (5, 'Estiré unos minutos'),
-  (6, 'Dejé las pantallas antes de dormir')
+  (6, 'Dejé las pantallas antes de dormir'),
+  (0, 'Me levanté a la hora que me propuse')
 ) as h(position, name)
 where p.role = 'trainer'
 on conflict (trainer_id, name) do nothing;
@@ -221,5 +280,9 @@ from (values
   ('Rodilla al codo de pie', 'De pie, subí una rodilla y acercale el codo contrario. Volvé y alterná.'),
   ('Escaladores', 'En posición de flexión, llevá una rodilla hacia el pecho y cambiá de pierna. Más lento es más fácil, o apoyá las manos en un banco.'),
   ('Desplazamiento lateral', 'En posición baja, dá pasos laterales rápidos sin cruzar los pies, tocá un punto y volvé para el otro lado.')
+,
+  ('Andar en bici', 'Pedaleá a un ritmo en el que puedas conversar. Ajustá el asiento para que la rodilla quede apenas flexionada abajo, y usá casco.'),
+  ('Caminata a paso vivo', 'Caminá con la espalda derecha y los brazos sueltos, a un paso en el que puedas hablar pero no cantar. Calzado cómodo.'),
+  ('Jugar al vóley', 'Entrá en calor antes de saltar y cuidá los hombros: si algo molesta, jugá más suave o descansá un rato.')
 ) as h(name, how)
 where e.name = h.name and e.instructions is null;

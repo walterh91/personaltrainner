@@ -11,6 +11,10 @@ export const appTodayLabel = () =>
 
 export const isMinor = (birthDate: string) => `${Number(birthDate.slice(0, 4)) + 18}${birthDate.slice(4)}` > appToday();
 
+/** Hora actual (0 a 23) en la zona de la app. */
+export const appHour = () =>
+  Number(new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+
 /** Lunes de la semana actual, como AAAA-MM-DD. */
 export function weekStart() {
   const day = new Date(`${appToday()}T00:00:00Z`);

@@ -20,10 +20,10 @@ delete from auth.users;
 \ir ../contenido-inicial.sql
 \ir ../seed-asignaciones.sql
 
-select plan(61);
+select plan(75);
 
 -- Segundo entrenador, sin alumnos.
-insert into public.invitations (email, role) values ('otro@example.com', 'trainer');
+insert into public.invitations (email, role, birth_date) values ('otro@example.com', 'trainer', '1988-04-01');
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000002', 'otro@example.com');
 
 create function pg_temp.login(uid text) returns void language sql as $$
@@ -87,7 +87,7 @@ select throws_ok(pg_temp.train('Bajo impacto'), '42501', null, 'borrar la lesió
 
 -- Entrenador
 select pg_temp.trainer();
-select is((select count(*)::int from public.students), 4, 'el entrenador ve a sus alumnos');
+select is((select count(*)::int from public.students where profile_id <> auth.uid()), 4, 'el entrenador ve a sus alumnos');
 select is((select count(*)::int from public.set_logs), 1, 've las series de sus alumnos');
 select is(pg_temp.affected('delete from public.measurements'), 0, 'no borra datos de alumnos');
 select lives_ok($$
@@ -98,8 +98,8 @@ select lives_ok(pg_temp.train('Bajo impacto'), 'con visto bueno ya entrena');
 
 -- Otro entrenador
 select pg_temp.other();
-select is((select count(*)::int from public.students), 0, 'otro entrenador no ve alumnos');
-select is((select count(*)::int from public.student_health), 0, 'ni sus fichas');
+select is((select count(*)::int from public.students where profile_id <> auth.uid()), 0, 'otro entrenador no ve alumnos');
+select is((select count(*)::int from public.student_health where student_id <> auth.uid()), 0, 'ni sus fichas');
 select is((select count(*)::int from public.routines), 0, 'ni rutinas ajenas');
 
 -- Consentimientos y menores
@@ -187,6 +187,35 @@ select pg_temp.other();
 select is((select count(*)::int from public.habit_logs), 0, 'otro entrenador no');
 select pg_temp.dani();
 select throws_ok(pg_temp.check_habit(), '42501', null, 'sin consentimiento no se marca');
+
+-- Perfil único: el entrenador entrena con sus propias rutinas
+select pg_temp.trainer();
+select is((select trainer_id from public.students where profile_id = auth.uid()), auth.uid(), 'el entrenador es su propio alumno');
+select lives_ok($$ insert into public.consents (student_id, type, text_version) values (auth.uid(), 'health_data', 'borrador-1') $$,
+  'da su consentimiento');
+select lives_ok($$ insert into public.workout_sessions (routine_id) select id from public.routines where name = 'Bajo impacto' $$,
+  'registra un entreno de una rutina propia y publicada, sin asignársela');
+select throws_ok($$ insert into public.workout_sessions (routine_id, performed_on)
+  select id, current_date - 1 from public.routines where name = 'Core y estabilidad' $$, '42501', null,
+  'pero no de un borrador');
+select is((select count(*)::int from public.workout_sessions where student_id = auth.uid()), 1, 'y lo ve');
+select pg_temp.other();
+select is(pg_temp.affected($$ insert into public.workout_sessions (routine_id) select id from public.routines
+  where name = 'Bajo impacto' $$), 0, 'otro entrenador no entrena con rutinas ajenas');
+select is((select count(*)::int from public.workout_sessions), 0, 'ni ve ese entreno');
+select pg_temp.trainer();
+select throws_ok($$ delete from public.students where profile_id = auth.uid() $$, '42501', null, 'no puede borrarse como alumno');
+
+-- Agua
+select pg_temp.ana();
+select lives_ok($$ insert into public.water_logs (glasses) values (3) $$, 'el alumno anota sus vasos de hoy');
+select lives_ok($$ update public.water_logs set glasses = 4 $$, 'y los corrige');
+select throws_ok($$ insert into public.water_logs (logged_on, glasses) values (current_date - 5, 2) $$, '42501', null, 'pero no anota días pasados');
+select pg_temp.trainer();
+select is((select glasses from public.water_logs limit 1), 4, 'su entrenador los ve');
+select is(pg_temp.affected('update public.water_logs set glasses = 8'), 0, 'y no los cambia');
+select pg_temp.other();
+select is((select count(*)::int from public.water_logs), 0, 'otro entrenador no');
 
 -- Peso usado
 select pg_temp.ana();

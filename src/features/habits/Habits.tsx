@@ -1,8 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Meter } from '../../components/Meter';
 import { appTodayLabel } from '../../lib/date';
 import { useLoad } from '../../lib/useLoad';
-import { loadHabits, setHabitDone } from './api';
+import { loadHabits, loadWater, saveWater, setHabitDone, WATER_GOAL } from './api';
 
 export function Habits({ userId, canStore }: { userId: string; canStore: boolean }) {
   const load = useCallback(() => loadHabits(userId), [userId]);
@@ -32,6 +32,7 @@ export function Habits({ userId, canStore }: { userId: string; canStore: boolean
         <p>{appTodayLabel()}</p>
       </header>
       {!canStore && <p className="notice">Falta la autorización de tus padres para guardar datos.</p>}
+      <Water userId={userId} canStore={canStore} />
       {data.length === 0 ? (
         <p>Tu entrenador todavía no cargó hábitos.</p>
       ) : (
@@ -56,16 +57,68 @@ export function Habits({ userId, canStore }: { userId: string; canStore: boolean
                       {habit.doneToday ? '✓ ' : ''}
                       {habit.name}
                     </span>
-                    <small>{habit.weekDays} de 7</small>
+                    <small>
+                      {habit.streak >= 2 ? `${habit.streak} días seguidos · ` : ''}
+                      {habit.weekDays} de 7
+                    </small>
                   </span>
                   <Meter filled={habit.weekDays} />
                 </button>
               </li>
             ))}
           </ul>
-          <p className="muted">El número es cuántos días lo cumpliste esta semana.</p>
+          <p className="muted">El primer número es cuántos días seguidos llevás; el otro, cuántos días lo cumpliste esta semana.</p>
         </>
       )}
     </main>
+  );
+}
+
+/** Vasos de hoy. Se suma de a uno; el botón de restar corrige un toque de más. */
+function Water({ userId, canStore }: { userId: string; canStore: boolean }) {
+  const [glasses, setGlasses] = useState<number>();
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    loadWater(userId).then(setGlasses, () => setError(true));
+  }, [userId]);
+
+  async function change(next: number) {
+    const before = glasses ?? 0;
+    setGlasses(next);
+    setError(false);
+    try {
+      await saveWater(next);
+    } catch {
+      setGlasses(before);
+      setError(true);
+    }
+  }
+
+  if (glasses === undefined) return error ? <p className="error">No pudimos cargar el agua.</p> : null;
+
+  return (
+    <section className={glasses >= WATER_GOAL ? 'water full' : 'water'}>
+      <div>
+        <h2>Agua</h2>
+        <p>
+          <strong>{glasses}</strong> de {WATER_GOAL} vasos
+        </p>
+        <p className="muted">{glasses >= WATER_GOAL ? '¡Meta cumplida!' : 'Cada vaso es de unos 250 ml.'}</p>
+      </div>
+      <div className="water-buttons">
+        <button aria-label="Quitar un vaso" disabled={!canStore || glasses <= 0} onClick={() => change(glasses - 1)}>
+          −
+        </button>
+        <button className="primary" aria-label="Sumar un vaso" disabled={!canStore || glasses >= 30} onClick={() => change(glasses + 1)}>
+          +
+        </button>
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          No se guardó. Probá de nuevo.
+        </p>
+      )}
+    </section>
   );
 }

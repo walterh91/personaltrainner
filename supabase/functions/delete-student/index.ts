@@ -25,6 +25,8 @@ Deno.serve(async (req) => {
 
   const { studentId } = await req.json().catch(() => ({}));
   if (typeof studentId !== 'string') return reply(400, 'Falta el alumno');
+  // un entrenador es su propio alumno: no puede borrar su cuenta por acá
+  if (studentId === auth.user.id) return reply(403, 'No podés darte de baja a vos mismo');
 
   const own = await caller
     .from('students')

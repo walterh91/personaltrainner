@@ -196,13 +196,14 @@ export type RoutineDraft = {
   circuit: boolean;
   rounds: string;
   switchSeconds: string;
+  moment: string;
 };
 
 export async function loadRoutine(id: string) {
   const [routine, exercises] = await Promise.all([
     supabase
       .from('routines')
-      .select('name, description, duration, intensity, rest_seconds, warmup, circuit, switch_seconds, status, routine_exercises(id, sets, reps, seconds, per_side, note, load, exercises(name))')
+      .select('name, description, duration, intensity, rest_seconds, warmup, circuit, switch_seconds, moment, status, routine_exercises(id, sets, reps, seconds, per_side, note, load, exercises(name))')
       .eq('id', id)
       .order('position', { referencedTable: 'routine_exercises' })
       .single()
@@ -219,6 +220,7 @@ export async function loadRoutine(id: string) {
       rest: String(routine.data.rest_seconds ?? ''),
       warmup: routine.data.warmup ?? '',
       circuit: routine.data.circuit,
+      moment: routine.data.moment ?? '',
       rounds: String(routine.data.routine_exercises[0]?.sets ?? 3),
       switchSeconds: String(routine.data.switch_seconds ?? ''),
     } satisfies RoutineDraft,
@@ -251,6 +253,13 @@ export async function saveRoutine(id: string, fields: RoutineDraft, items: Draft
     note: item.note,
     load: item.load,
   }));
+  await supabase
+    .from('routines')
+    .update({ moment: fields.moment || null })
+    .eq('id', id)
+    .select('id')
+    .single()
+    .throwOnError();
   await supabase
     .rpc('save_routine', {
       p_routine_id: id,

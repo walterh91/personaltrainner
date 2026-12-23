@@ -23,7 +23,7 @@ function maxWeights(logs: { exercise_name: string; weight_kg: number | null }[])
   return [...max];
 }
 
-export function StudentDetail({ id }: { id: string }) {
+export function StudentDetail({ id, selfId }: { id: string; selfId: string }) {
   const load = useCallback(() => loadStudent(id), [id]);
   const { data, failed, reload } = useLoad(load);
   const [error, setError] = useState('');
@@ -188,7 +188,7 @@ export function StudentDetail({ id }: { id: string }) {
         busy={busy}
         onSave={(name, birthDate) => run(() => updateStudent(id, name, birthDate))}
       />
-      <DeleteStudent id={id} name={data.name} />
+      {id !== selfId && <DeleteStudent id={id} name={data.name} />}
     </>
   );
 }

@@ -269,14 +269,14 @@ isOneToOne: false
                   ]
                 },"routines": {
                   Row: {
-                    "circuit": boolean,"created_at": string,"description": string | null,"duration": string | null,"id": string,"intensity": number | null,"name": string,"rest_seconds": number | null,"status": Database["public"]['Enums']["routine_status"],"switch_seconds": number | null,"trainer_id": string,"warmup": string | null
+                    "circuit": boolean,"created_at": string,"description": string | null,"duration": string | null,"id": string,"intensity": number | null,"moment": string | null,"name": string,"rest_seconds": number | null,"status": Database["public"]['Enums']["routine_status"],"switch_seconds": number | null,"trainer_id": string,"warmup": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "circuit"?: boolean,"created_at"?: string,"description"?: string | null,"duration"?: string | null,"id"?: string,"intensity"?: number | null,"name": string,"rest_seconds"?: number | null,"status"?: Database["public"]['Enums']["routine_status"],"switch_seconds"?: number | null,"trainer_id"?: string,"warmup"?: string | null
+                    "circuit"?: boolean,"created_at"?: string,"description"?: string | null,"duration"?: string | null,"id"?: string,"intensity"?: number | null,"moment"?: string | null,"name": string,"rest_seconds"?: number | null,"status"?: Database["public"]['Enums']["routine_status"],"switch_seconds"?: number | null,"trainer_id"?: string,"warmup"?: string | null
                   }
                   Update: {
-                    "circuit"?: boolean,"created_at"?: string,"description"?: string | null,"duration"?: string | null,"id"?: string,"intensity"?: number | null,"name"?: string,"rest_seconds"?: number | null,"status"?: Database["public"]['Enums']["routine_status"],"switch_seconds"?: number | null,"trainer_id"?: string,"warmup"?: string | null
+                    "circuit"?: boolean,"created_at"?: string,"description"?: string | null,"duration"?: string | null,"id"?: string,"intensity"?: number | null,"moment"?: string | null,"name"?: string,"rest_seconds"?: number | null,"status"?: Database["public"]['Enums']["routine_status"],"switch_seconds"?: number | null,"trainer_id"?: string,"warmup"?: string | null
                   }
                   Relationships: [
                     {
@@ -357,6 +357,26 @@ isOneToOne: true
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"water_logs": {
+                  Row: {
+                    "glasses": number,"logged_on": string,"student_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "glasses": number,"logged_on"?: string,"student_id"?: string
+                  }
+                  Update: {
+                    "glasses"?: number,"logged_on"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "water_logs_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["profile_id"]
     }
                   ]
                 },"workout_sessions": {

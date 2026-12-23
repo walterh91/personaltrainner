@@ -17,8 +17,8 @@ npm run db:test    # pruebas de permisos
 npm run db:reset   # vuelve a los datos de prueba
 ```
 
-- Studio: http://127.0.0.1:54323
-- Emails de prueba (códigos de ingreso): http://127.0.0.1:54324
+- Studio: http://127.0.0.1:55323
+- Emails de prueba (códigos de ingreso): http://127.0.0.1:55324
 - Cuentas de prueba, en `supabase/seed.sql`: entrenador, ana, bruno, cami y dani `@example.com`.
 
 ## La app

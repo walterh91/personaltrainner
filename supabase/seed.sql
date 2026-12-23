@@ -18,8 +18,8 @@ begin
           jsonb_build_object('sub', uid::text, 'email', mail, 'email_verified', true), now(), now());
 end $$;
 
-insert into public.invitations (email, role, full_name)
-values ('entrenador@example.com', 'trainer', 'Entrenador de prueba');
+insert into public.invitations (email, role, full_name, birth_date)
+values ('entrenador@example.com', 'trainer', 'Entrenador de prueba', '1990-01-01');
 select pg_temp.new_user('00000000-0000-0000-0000-000000000001', 'entrenador@example.com');
 
 insert into public.invitations (email, trainer_id, full_name, birth_date) values

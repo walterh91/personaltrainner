@@ -9,6 +9,14 @@ export const MOODS: { value: Mood; label: string }[] = [
   { value: 'energized', label: 'Con energía' },
 ];
 
+export type Moment = 'morning' | 'afternoon' | 'evening';
+
+export const MOMENTS: { value: Moment; label: string }[] = [
+  { value: 'morning', label: 'Mañana' },
+  { value: 'afternoon', label: 'Tarde' },
+  { value: 'evening', label: 'Noche' },
+];
+
 export type Item = {
   id: string;
   name: string;
@@ -31,6 +39,7 @@ export type Routine = {
   intensity: number | null;
   restSeconds: number | null;
   /** En un circuito, cada serie es una vuelta. */
+  moment: Moment | null;
   circuit: boolean;
   switchSeconds: number | null;
   warmup: string[];
@@ -52,7 +61,8 @@ export const setKey = (itemId: string, setNumber: number) => `${itemId}:${setNum
 export async function loadRoutines(): Promise<Routine[]> {
   const { data } = await supabase
     .from('routines')
-    .select('id, name, description, duration, intensity, rest_seconds, circuit, switch_seconds, warmup, routine_exercises(id, position, sets, reps, seconds, per_side, note, load, exercises(name, instructions, video_url))')
+    .select('id, name, description, duration, intensity, rest_seconds, circuit, switch_seconds, moment, warmup, routine_exercises(id, position, sets, reps, seconds, per_side, note, load, exercises(name, instructions, video_url))')
+    .eq('status', 'published') // un entrenador ve también sus borradores
     .order('name')
     .order('position', { referencedTable: 'routine_exercises' })
     .throwOnError();
@@ -65,6 +75,7 @@ export async function loadRoutines(): Promise<Routine[]> {
     intensity: routine.intensity,
     restSeconds: routine.rest_seconds,
     circuit: routine.circuit,
+    moment: routine.moment as Moment | null,
     switchSeconds: routine.switch_seconds,
     warmup: (routine.warmup ?? '').split('\n').filter((line) => line.trim()),
     items: routine.routine_exercises.map((re) => ({

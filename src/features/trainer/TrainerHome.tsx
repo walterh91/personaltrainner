@@ -24,7 +24,7 @@ export function TrainerHome({ userId }: { userId: string }) {
       {tab === 'habitos' && <HabitList />}
       {tab === 'ejercicios' && <ExerciseList />}
       {tab === 'rutinas' && (id ? <RoutineEditor key={id} id={id} /> : <RoutineList />)}
-      {tab === 'alumnos' && (id ? <StudentDetail key={id} id={id} /> : <StudentList trainerId={userId} />)}
+      {tab === 'alumnos' && (id ? <StudentDetail key={id} id={id} selfId={userId} /> : <StudentList trainerId={userId} />)}
     </main>
   );
 }

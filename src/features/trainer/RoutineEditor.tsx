@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useLoad } from '../../lib/useLoad';
+import { MOMENTS } from '../today/api';
 import { loadRoutine, saveRoutine, setRoutineStatus, STATUS_LABEL, type DraftItem, type RoutineDraft, type RoutineStatus } from './api';
 
 export function RoutineEditor({ id }: { id: string }) {
@@ -60,7 +61,7 @@ function Form({ id, routine, saved, onSaved }: FormProps) {
   const change = (index: number, patch: Partial<DraftItem>) =>
     edit(items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
 
-  const field = (key: Exclude<keyof RoutineDraft, 'circuit'>) => ({
+  const field = (key: Exclude<keyof RoutineDraft, 'circuit' | 'moment'>) => ({
     value: fields[key],
     onChange: (e: { target: { value: string } }) => {
       setFields({ ...fields, [key]: e.target.value });
@@ -112,6 +113,23 @@ function Form({ id, routine, saved, onSaved }: FormProps) {
         <label>
           Objetivo y reglas (opcional)
           <textarea rows={3} {...field('description')} />
+        </label>
+        <label>
+          Momento del día
+          <select
+            value={fields.moment}
+            onChange={(e) => {
+              setFields({ ...fields, moment: e.target.value });
+              setDirty(true);
+            }}
+          >
+            <option value="">Cualquiera</option>
+            {MOMENTS.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+          </select>
         </label>
         <div className="fields even">
           <label>

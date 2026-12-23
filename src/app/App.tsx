@@ -21,10 +21,14 @@ export function App() {
   return <SignedIn key={session.user.id} userId={session.user.id} />;
 }
 
+const MODE_KEY = 'modo';
+
 /** Pantalla según el rol. Los permisos reales los aplica la base. */
 function SignedIn({ userId }: { userId: string }) {
   const [account, setAccount] = useState<Account>();
   const [failed, setFailed] = useState(false);
+  // quien es entrenador y también entrena elige qué ver; se recuerda
+  const [admin, setAdmin] = useState(() => localStorage.getItem(MODE_KEY) === 'admin');
 
   const reload = useCallback(() => {
     setFailed(false);
@@ -33,13 +37,26 @@ function SignedIn({ userId }: { userId: string }) {
 
   useEffect(reload, [reload]);
 
+  function switchMode(next: boolean) {
+    localStorage.setItem(MODE_KEY, next ? 'admin' : 'training');
+    location.hash = '#/';
+    setAdmin(next);
+  }
+
   return (
     <div className="screen">
       <header className="topbar">
         <span>{account?.fullName}</span>
-        <button className="link" onClick={() => supabase.auth.signOut()}>
-          Salir
-        </button>
+        <span className="inline">
+          {account?.role === 'trainer' && account.training && (
+            <button className="link" onClick={() => switchMode(!admin)}>
+              {admin ? 'Entrenar' : 'Administrar'}
+            </button>
+          )}
+          <button className="link" onClick={() => supabase.auth.signOut()}>
+            Salir
+          </button>
+        </span>
       </header>
 
       {failed && (
@@ -51,18 +68,18 @@ function SignedIn({ userId }: { userId: string }) {
         </div>
       )}
       {!failed && !account && <p className="center muted">Cargando…</p>}
-      {!failed && account?.role === 'trainer' && <TrainerHome userId={userId} />}
-      {!failed && account?.role === 'student' &&
-        (account.hasHealthConsent ? (
-          <StudentArea
-            userId={userId}
-            blockedReason={account.blockedReason}
-            needsGuardian={account.needsGuardian}
-            onAccountChanged={reload}
-          />
-        ) : (
-          <ConsentScreen userId={userId} onAccepted={reload} />
-        ))}
+      {!failed && account && (account.role === 'trainer' && (admin || !account.training) ? (
+        <TrainerHome userId={userId} />
+      ) : account.training?.hasHealthConsent ? (
+        <StudentArea
+          userId={userId}
+          blockedReason={account.training.blockedReason}
+          needsGuardian={account.training.needsGuardian}
+          onAccountChanged={reload}
+        />
+      ) : (
+        <ConsentScreen userId={userId} onAccepted={reload} />
+      ))}
     </div>
   );
 }

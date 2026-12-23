@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { appToday, appTodayLabel } from '../../lib/date';
+import { appHour, appToday, appTodayLabel } from '../../lib/date';
 import { CircuitPlayer } from './CircuitPlayer';
-import { loadLastWeights, loadRoutines, MOODS, setKey, type Item, type Routine } from './api';
+import { loadLastWeights, loadRoutines, MOMENTS, MOODS, setKey, type Item, type Moment, type Routine } from './api';
 import { useTimer } from './useTimer';
 import { useWorkout } from './useWorkout';
 
@@ -26,6 +26,7 @@ export function Today({ blockedReason }: { blockedReason: string | null }) {
   const [routines, setRoutines] = useState<Routine[]>();
   const [selected, setSelected] = useState(() => localStorage.getItem(STORAGE_KEY));
   const [failed, setFailed] = useState(false);
+  const [tab, setTab] = useState<Moment | 'other'>();
 
   useEffect(() => {
     loadRoutines().then(setRoutines, () => setFailed(true));
@@ -34,7 +35,16 @@ export function Today({ blockedReason }: { blockedReason: string | null }) {
   if (failed) return <p className="notice">No pudimos cargar tus rutinas. Revisá la conexión y volvé a abrir la app.</p>;
   if (!routines) return <p className="center muted">Cargando…</p>;
 
-  const routine = routines.find((r) => r.id === selected) ?? routines[0];
+  // Con rutinas de varios momentos del día se muestra el que toca ahora; si no, la lista entera.
+  const groups = [...MOMENTS, { value: 'other' as const, label: 'Otras' }].filter((g) =>
+    routines.some((r) => (r.moment ?? 'other') === g.value),
+  );
+  const hour = appHour();
+  const now: Moment = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+  const tabs = groups.length > 1;
+  const shown = (groups.find((g) => g.value === tab) ?? groups.find((g) => g.value === now) ?? groups[0])?.value;
+  const visible = tabs ? routines.filter((r) => (r.moment ?? 'other') === shown) : routines;
+  const routine = visible.find((r) => r.id === selected) ?? visible[0];
 
   function choose(id: string) {
     setSelected(id);
@@ -53,8 +63,17 @@ export function Today({ blockedReason }: { blockedReason: string | null }) {
         <p>Todavía no tenés rutinas asignadas. Tu entrenador te las va a cargar.</p>
       ) : (
         <>
+          {tabs && (
+            <div className="chips moments" role="group" aria-label="Momento del día">
+              {groups.map((m) => (
+                <button key={m.value} aria-pressed={m.value === shown} onClick={() => setTab(m.value)}>
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="chips" role="group" aria-label="Rutina">
-            {routines.map((r) => (
+            {visible.map((r) => (
               <button key={r.id} aria-pressed={r.id === routine.id} onClick={() => choose(r.id)}>
                 {r.name}
               </button>
