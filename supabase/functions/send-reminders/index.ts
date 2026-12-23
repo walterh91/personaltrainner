@@ -9,7 +9,13 @@ const TIME_ZONE = 'America/Argentina/Buenos_Aires';
 const WATER_GOAL = 8; // vasos; igual que en la app
 const WINDOW_MINUTES = 10; // si el reloj se atrasa, un aviso todavía sale hasta 10 minutos tarde
 
-const reply = (status: number, body: unknown) => Response.json(body, { status });
+// La app (otro dominio) llama a esta función para el aviso de prueba.
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+const reply = (status: number, body: unknown) => Response.json(body, { status, headers: cors });
 
 /** Fecha (AAAA-MM-DD) y minutos desde las 0:00, en Argentina. */
 function localNow(at?: string) {
@@ -27,6 +33,8 @@ const toMinutes = (time: string) => {
 };
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+
   const url = Deno.env.get('SUPABASE_URL')!;
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   webpush.setVapidDetails(
@@ -38,6 +46,8 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get('CRON_SECRET');
   const isCron = !!secret && req.headers.get('x-cron-secret') === secret;
   const params = new URL(req.url).searchParams;
+
+  const failures: { status?: number; message: string }[] = [];
 
   async function send(subs: { id: string; endpoint: string; p256dh: string; auth: string }[], title: string, body: string) {
     let sent = 0;
@@ -53,7 +63,8 @@ Deno.serve(async (req) => {
         const status = (error as { statusCode?: number }).statusCode;
         // el celular ya no recibe avisos (los desactivó o desinstaló la app)
         if (status === 404 || status === 410) await admin.from('push_subscriptions').delete().eq('id', sub.id);
-        else console.error('No se pudo mandar un aviso', status);
+        else console.error('No se pudo mandar un aviso', status, (error as Error).message);
+        failures.push({ status, message: String((error as Error).message ?? error).slice(0, 200) });
       }
     }
     return sent;
@@ -69,7 +80,14 @@ Deno.serve(async (req) => {
     const subs = await admin.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', auth.user.id);
     if (!subs.data?.length) return reply(409, { error: 'Este celular no tiene los avisos activados' });
     const sent = await send(subs.data, 'Así se ven tus avisos', 'Si lo ves, los recordatorios funcionan.');
-    return reply(sent ? 200 : 502, { sent });
+    return reply(sent ? 200 : 502, { sent, failures });
+  }
+
+  // Diagnóstico: con el secreto, manda un aviso de prueba a todos los celulares y cuenta qué pasó.
+  if (params.get('probe')) {
+    const subs = await admin.from('push_subscriptions').select('id, endpoint, p256dh, auth');
+    const sent = await send(subs.data ?? [], 'Prueba de avisos', 'Si lo ves, el envío funciona.');
+    return reply(200, { celulares: subs.data?.length ?? 0, sent, failures });
   }
 
   const now = localNow(params.get('at') ?? undefined);
