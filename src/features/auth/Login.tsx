@@ -10,12 +10,25 @@ function message(error: AuthError) {
   return 'Algo falló. Revisá la conexión y probá de nuevo.';
 }
 
+// El ingreso por código de email sirve para probar en local; publicada, se entra con Google.
+const EMAIL_LOGIN = import.meta.env.VITE_EMAIL_LOGIN !== 'false';
+
+/** Si Google devolvió un error (por ejemplo, un email sin invitación), viene en la dirección. */
+function errorFromRedirect() {
+  const params = new URLSearchParams(location.hash.startsWith('#error') ? location.hash.slice(1) : location.search);
+  if (!params.get('error')) return '';
+  history.replaceState(null, '', location.pathname);
+  return params.get('error_description')?.includes('Database error')
+    ? 'Esa cuenta de Google no tiene invitación. Entrá con el email que te invitaron.'
+    : 'No pudimos entrar con Google. Probá de nuevo.';
+}
+
 export function Login() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(errorFromRedirect);
 
   async function run(action: () => Promise<{ error: AuthError | null }>, onOk?: () => void) {
     setBusy(true);
@@ -25,6 +38,14 @@ export function Login() {
     if (error) setError(message(error));
     else onOk?.();
   }
+
+  const withGoogle = () =>
+    run(() =>
+      supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: location.origin, queryParams: { prompt: 'select_account' } },
+      }),
+    );
 
   const address = email.trim().toLowerCase();
   const sendCode = () => run(() => supabase.auth.signInWithOtp({ email: address }), () => setSent(true));
@@ -46,7 +67,12 @@ export function Login() {
         <h1>Entrenamiento</h1>
         <p>Tu rutina, serie por serie.</p>
       </header>
-      <form onSubmit={submit}>
+      <button className="primary" disabled={busy} onClick={withGoogle}>
+        Entrar con Google
+      </button>
+      {!EMAIL_LOGIN && error && <p className="error">{error}</p>}
+      {EMAIL_LOGIN && <p className="muted center">o con un código por email</p>}
+      {EMAIL_LOGIN && <form onSubmit={submit}>
         {!sent ? (
           <label>
             Tu email
@@ -78,8 +104,8 @@ export function Login() {
         <button className="primary" disabled={busy}>
           {sent ? 'Entrar' : 'Mandame el código'}
         </button>
-      </form>
-      {sent && (
+      </form>}
+      {EMAIL_LOGIN && sent && (
         <p className="row">
           <button className="link" disabled={busy} onClick={sendCode}>
             Reenviar código
