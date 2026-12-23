@@ -241,6 +241,46 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"user_id"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reminders": {
+                  Row: {
+                    "at": string,"body": string,"enabled": boolean,"id": string,"kind": string,"last_sent_on": string | null,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at": string,"body": string,"enabled"?: boolean,"id"?: string,"kind": string,"last_sent_on"?: string | null,"title": string,"user_id"?: string
+                  }
+                  Update: {
+                    "at"?: string,"body"?: string,"enabled"?: boolean,"id"?: string,"kind"?: string,"last_sent_on"?: string | null,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminders_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"routine_exercises": {
                   Row: {
                     "exercise_id": string,"id": string,"load": string | null,"note": string | null,"per_side": boolean,"position": number,"reps": number | null,"routine_id": string,"seconds": number | null,"sets": number

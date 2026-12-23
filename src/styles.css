@@ -960,3 +960,26 @@ input.code {
 .water > .error {
   flex-basis: 100%;
 }
+
+/* ---------- Avisos ---------- */
+
+.reminders > button {
+  margin-bottom: 0.5rem;
+}
+
+.reminder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.reminder .check {
+  flex: 1;
+  align-items: flex-start;
+}
+
+.reminder input[type='time'] {
+  width: auto;
+  flex: none;
+}

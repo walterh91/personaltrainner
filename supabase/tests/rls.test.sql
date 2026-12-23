@@ -20,7 +20,7 @@ delete from auth.users;
 \ir ../contenido-inicial.sql
 \ir ../seed-asignaciones.sql
 
-select plan(75);
+select plan(83);
 
 -- Segundo entrenador, sin alumnos.
 insert into public.invitations (email, role, birth_date) values ('otro@example.com', 'trainer', '1988-04-01');
@@ -205,6 +205,20 @@ select is(pg_temp.affected($$ insert into public.workout_sessions (routine_id) s
 select is((select count(*)::int from public.workout_sessions), 0, 'ni ve ese entreno');
 select pg_temp.trainer();
 select throws_ok($$ delete from public.students where profile_id = auth.uid() $$, '42501', null, 'no puede borrarse como alumno');
+
+-- Recordatorios
+select pg_temp.ana();
+select is((select count(*)::int from public.reminders), 7, 'cada persona tiene sus avisos de arranque');
+select is((select count(*)::int from public.reminders where user_id <> auth.uid()), 0, 'y no ve los de otros');
+select ok(pg_temp.affected($$ update public.reminders set at = '06:45', enabled = false where kind = 'wake' $$) = 1, 'cambia la hora y apaga un aviso');
+select throws_ok($$ update public.reminders set title = 'otro' $$, '42501', null, 'pero no el texto');
+select lives_ok($$ insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://push.example/a', 'k', 'a') $$,
+  'activa los avisos en su celular');
+select pg_temp.trainer();
+select is((select count(*)::int from public.push_subscriptions), 0, 'el entrenador no ve celulares ajenos');
+select is(pg_temp.affected($$ update public.reminders set enabled = false where user_id <> auth.uid() $$), 0, 'ni cambia avisos ajenos');
+select pg_temp.ana();
+select is(pg_temp.affected($$ delete from public.push_subscriptions $$), 1, 'desactiva los avisos de su celular');
 
 -- Agua
 select pg_temp.ana();

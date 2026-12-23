@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Meter } from '../../components/Meter';
 import { appTodayLabel } from '../../lib/date';
 import { useLoad } from '../../lib/useLoad';
+import { Reminders } from '../reminders/Reminders';
 import { loadHabits, loadWater, saveWater, setHabitDone, WATER_GOAL } from './api';
 
 export function Habits({ userId, canStore }: { userId: string; canStore: boolean }) {
@@ -70,6 +71,7 @@ export function Habits({ userId, canStore }: { userId: string; canStore: boolean
           <p className="muted">El primer número es cuántos días seguidos llevás; el otro, cuántos días lo cumpliste esta semana.</p>
         </>
       )}
+      <Reminders />
     </main>
   );
 }

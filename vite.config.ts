@@ -8,7 +8,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icons/apple-touch-icon.png'],
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
+      // push-sw.js muestra los avisos del celular y abre la app al tocarlos
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'], importScripts: ['push-sw.js'] },
       // Nombre e ícono provisorios: todavía no hay nombre ni logo.
       manifest: {
         name: 'Entrenamiento',
