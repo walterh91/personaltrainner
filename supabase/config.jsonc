@@ -457,6 +457,7 @@
   // La llama el reloj de la base con un secreto propio, no una sesión.
   "functions": {
     "send-reminders": { "verify_jwt": false },
+    "mcp": { "verify_jwt": false },
   },
 
   "edge_runtime": {

@@ -33,6 +33,17 @@ npm run db:types   # regenera los tipos después de cambiar el esquema
 
 El nombre ("Entrenamiento"), el ícono y el texto del consentimiento son provisorios.
 
+## Conexión con Claude (MCP)
+
+La función `supabase/functions/mcp` es un servidor MCP: Claude lee los entrenos y carga rutinas como borrador. Se agrega en claude.ai como conector personalizado con la dirección `https://<proyecto>.supabase.co/functions/v1/mcp/<MCP_TOKEN>`. El token es el secreto y va solo en los secretos de la función, nunca en el repositorio:
+
+```
+npx supabase secrets set MCP_TOKEN=<token largo al azar> MCP_USER_ID=<id del perfil>
+npx supabase functions deploy mcp --use-api --no-verify-jwt
+```
+
+Para cambiar el token, se vuelve a correr `secrets set` y se actualiza la dirección del conector.
+
 ## Reglas que aplica la base
 
 - Se entra solo con invitación, con un código que llega por email.
