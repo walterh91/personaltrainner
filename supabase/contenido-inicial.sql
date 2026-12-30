@@ -60,8 +60,13 @@ Movilidad suave de tobillos y cadera');
 
 insert into new_circuits values
   ('Mañana de 30 minutos', 15),
-  ('Pausa activa de 5 minutos', 5);
+  ('Pausa activa de 5 minutos', 5),
+  ('Cinco con técnica', 15);
 insert into new_routines values
+  ('Cinco con técnica', 'Cinco ejercicios de todo el cuerpo, cada uno con su técnica bien hecha. Primero la forma, después la velocidad. Cada ejercicio tiene una versión más fácil: usala si te duelen las muñecas, la espalda o las rodillas.', '12 min', 7, 60, '2 min de marcha en el lugar
+10 círculos de hombros hacia adelante y 10 hacia atrás
+8 sentadillas sin peso
+Movilidad suave de muñecas'),
   ('Mañana de 30 minutos', 'Bloque de 7:30 a 8:00. Calentá 5 minutos, hacé el circuito y cerrá con 3 minutos de estiramiento suave. Terminás con ganas de ducharte, no de acostarte.', '30 min', 6, 60, '2 min de marcha en el lugar
 10 círculos de hombros hacia adelante y 10 hacia atrás
 8 sentadillas sin peso
@@ -156,6 +161,11 @@ insert into new_items values
   ('Mañana de 30 minutos', 5, 'Puente de glúteos', 3, null, 40, false, null, null),
   ('Mañana de 30 minutos', 6, 'Escaladores', 3, null, 40, false, null, null),
   ('Mañana de 30 minutos', 7, 'Plancha', 3, null, 40, false, null, null),
+  ('Cinco con técnica', 1, 'Plancha con toque de hombro', 3, null, 30, false, 'Con rodillas apoyadas si hace falta', null),
+  ('Cinco con técnica', 2, 'Zancadas', 3, null, 30, false, 'Alterná las piernas', null),
+  ('Cinco con técnica', 3, 'Escaladores', 3, null, 30, false, 'Más lento es más fácil', null),
+  ('Cinco con técnica', 4, 'Burpee', 3, null, 30, false, 'Sin salto y sin flexión si hace falta', null),
+  ('Cinco con técnica', 5, 'Sentadilla con pausa y salto', 3, null, 30, false, 'Sin salto: subí en puntas de pie', null),
   ('Pausa activa de 5 minutos', 1, 'Círculos de hombros', 2, null, 30, false, null, null),
   ('Pausa activa de 5 minutos', 2, 'Gato y vaca', 2, null, 30, false, null, null),
   ('Pausa activa de 5 minutos', 3, 'Estiramiento de cadera', 2, null, 30, false, 'Cambiá de lado a la mitad del tiempo', null),
@@ -192,6 +202,7 @@ join public.exercises e on e.trainer_id = c.trainer_id and e.name = i.exercise;
 update public.routines r set moment = m.moment
 from (values
   ('Mañana de 30 minutos', 'morning'),
+  ('Cinco con técnica', 'morning'),
   ('Circuito con step', 'morning'),
   ('Circuito para arrancar', 'morning'),
   ('Circuito cuerpo completo', 'morning'),
@@ -279,6 +290,8 @@ from (values
   ('Talones a la cola', 'Caminando en el lugar, llevá el talón hacia atrás y arriba, alternando las piernas.'),
   ('Rodilla al codo de pie', 'De pie, subí una rodilla y acercale el codo contrario. Volvé y alterná.'),
   ('Escaladores', 'En posición de flexión, llevá una rodilla hacia el pecho y cambiá de pierna. Más lento es más fácil, o apoyá las manos en un banco.'),
+  ('Burpee', 'De pie, apoyá las manos en el piso y llevá los pies atrás hasta quedar en plancha, con el cuerpo en línea recta. Volvé los pies hacia las manos y subí, con un salto suave si podés. Bajá con control, sin tirarte al piso. Versión fácil: un pie por vez, sin salto y sin flexión.'),
+  ('Sentadilla con pausa y salto', 'Bajá en sentadilla y quedate quieto un segundo abajo, con la espalda derecha. Subí con un salto y caé suave, con las rodillas flexionadas. Sin salto: subí empujando con los talones y terminá en puntas de pie.'),
   ('Desplazamiento lateral', 'En posición baja, dá pasos laterales rápidos sin cruzar los pies, tocá un punto y volvé para el otro lado.')
 ,
   ('Andar en bici', 'Pedaleá a un ritmo en el que puedas conversar. Ajustá el asiento para que la rodilla quede apenas flexionada abajo, y usá casco.'),
