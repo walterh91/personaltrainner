@@ -61,9 +61,9 @@ Movilidad suave de tobillos y cadera');
 insert into new_circuits values
   ('Mañana de 30 minutos', 15),
   ('Pausa activa de 5 minutos', 5),
-  ('Cinco con técnica', 15);
+  ('Cinco clásicos', 20);
 insert into new_routines values
-  ('Cinco con técnica', 'Cinco ejercicios de todo el cuerpo, cada uno con su técnica bien hecha. Primero la forma, después la velocidad. Cada ejercicio tiene una versión más fácil: usala si te duelen las muñecas, la espalda o las rodillas.', '12 min', 7, 60, '2 min de marcha en el lugar
+  ('Cinco clásicos', 'Cinco ejercicios de todo el cuerpo, cada uno con su técnica bien hecha. Primero la forma, después la velocidad. Cada ejercicio tiene una versión más fácil: usala si te duelen las muñecas, la espalda o las rodillas.', '17 min', 7, 60, '2 min de marcha en el lugar
 10 círculos de hombros hacia adelante y 10 hacia atrás
 8 sentadillas sin peso
 Movilidad suave de muñecas'),
@@ -161,11 +161,11 @@ insert into new_items values
   ('Mañana de 30 minutos', 5, 'Puente de glúteos', 3, null, 40, false, null, null),
   ('Mañana de 30 minutos', 6, 'Escaladores', 3, null, 40, false, null, null),
   ('Mañana de 30 minutos', 7, 'Plancha', 3, null, 40, false, null, null),
-  ('Cinco con técnica', 1, 'Plancha con toque de hombro', 3, null, 30, false, 'Con rodillas apoyadas si hace falta', null),
-  ('Cinco con técnica', 2, 'Zancadas', 3, null, 30, false, 'Alterná las piernas', null),
-  ('Cinco con técnica', 3, 'Escaladores', 3, null, 30, false, 'Más lento es más fácil', null),
-  ('Cinco con técnica', 4, 'Burpee', 3, null, 30, false, 'Sin salto y sin flexión si hace falta', null),
-  ('Cinco con técnica', 5, 'Sentadilla con pausa y salto', 3, null, 30, false, 'Sin salto: subí en puntas de pie', null),
+  ('Cinco clásicos', 1, 'Plancha con toque de hombro', 3, null, 40, false, 'Con rodillas apoyadas si hace falta', null),
+  ('Cinco clásicos', 2, 'Zancadas', 3, null, 40, false, 'Alterná las piernas', null),
+  ('Cinco clásicos', 3, 'Escaladores', 3, null, 40, false, 'Más lento es más fácil', null),
+  ('Cinco clásicos', 4, 'Burpee', 3, null, 40, false, 'Sin salto y sin flexión si hace falta', null),
+  ('Cinco clásicos', 5, 'Sentadilla con pausa y salto', 3, null, 40, false, 'Sin salto: subí en puntas de pie', null),
   ('Pausa activa de 5 minutos', 1, 'Círculos de hombros', 2, null, 30, false, null, null),
   ('Pausa activa de 5 minutos', 2, 'Gato y vaca', 2, null, 30, false, null, null),
   ('Pausa activa de 5 minutos', 3, 'Estiramiento de cadera', 2, null, 30, false, 'Cambiá de lado a la mitad del tiempo', null),
@@ -202,7 +202,7 @@ join public.exercises e on e.trainer_id = c.trainer_id and e.name = i.exercise;
 update public.routines r set moment = m.moment
 from (values
   ('Mañana de 30 minutos', 'morning'),
-  ('Cinco con técnica', 'morning'),
+  ('Cinco clásicos', 'morning'),
   ('Circuito con step', 'morning'),
   ('Circuito para arrancar', 'morning'),
   ('Circuito cuerpo completo', 'morning'),
